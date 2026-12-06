@@ -58,6 +58,17 @@ A co-op mod for **Slay the Spire 2** that lets up to **8 friends** play one run 
 
 Other game versions may work. If an update changes something SpireParty relies on, the mod shows a "SpireParty unavailable" message and stays off until a new SpireParty release.
 
+### Tested with other mods
+
+These display-only mods were tested alongside SpireParty v0.2.1 on game v0.114.0 (Windows, 2026-12-06): parties of 2, 5 and 8 players, and a bench-and-continue roster change. No divergence, no profile writes, nothing for SpireParty to change. They are optional and not made by the SpireParty authors. Each player can install them or not, because the game doesn't require other players to have them (`affects_gameplay: false`).
+
+| Mod | Version tested | What it adds | Notes |
+| --- | --- | --- | --- |
+| [BetterSpire2 **Lite**](https://steamcommunity.com/sharedfiles/filedetails/?id=3747531469) | v1.83.14 | Potion drop chance badge, F3 teammate hand viewer (pages through all 8 players), incoming damage numbers | Use **Lite**, not the full BetterSpire2: the full version's kick and difficulty scaling overlap SpireParty's roster and enemy health. F3 also toggles the hand viewer while you type in party chat. That's harmless. |
+| [Skada damage meter](https://steamcommunity.com/sharedfiles/filedetails/?id=3747557283) (needs [ModConfig](https://steamcommunity.com/sharedfiles/filedetails/?id=3747557003)) | 1.16.1 (ModConfig 0.2.4) | Per-player damage, block, overkill and more; follows bench and restore | It asks once whether to share run data online. Answer **No** if you don't want that. The meter works fully either way. |
+
+Re-check after either mod updates: a newer version hasn't been tested.
+
 ## Install
 
 1. Download `SpireParty-<version>.zip` from the [Releases](https://github.com/sohamsaha99/SpireParty/releases) page.
