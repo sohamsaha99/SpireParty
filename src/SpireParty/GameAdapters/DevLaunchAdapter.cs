@@ -46,6 +46,12 @@ public sealed class DevLaunchAdapter : GameAdapter
         bool host = CommandLineHelper.TryGetValue("spireparty-host", out string? party) && !string.IsNullOrWhiteSpace(party);
         bool join = CommandLineHelper.TryGetValue("spireparty-join", out string? target) && !string.IsNullOrWhiteSpace(target);
         bool roster = CommandLineHelper.TryGetValue("spireparty-roster", out string? rosterArgs) && !string.IsNullOrWhiteSpace(rosterArgs);
+        if (Dev.RunHistoryProbe.Players is { } probePlayers && !host && !join)
+        {
+            _done = true;
+            _ = ProbeAsync(__instance, probePlayers);
+            return;
+        }
         if (!host && !join && !roster) return;
         _done = true;
         MainThread.Ensure();
@@ -69,6 +75,19 @@ public sealed class DevLaunchAdapter : GameAdapter
         }
 
         _ = LaunchAsync(__instance, host ? party : null, target);
+    }
+
+    static async System.Threading.Tasks.Task ProbeAsync(NMainMenu menu, int players)
+    {
+        try
+        {
+            await WaitForMenuPreload();
+            await Dev.RunHistoryProbe.Run(menu, players);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"{ModEntry.LogTag} dev runhistory failed: {e}");
+        }
     }
 
     /// <summary>

@@ -24,5 +24,5 @@ Previous build: v0.113.1 (d09d48e5), Steam 26660232, checked 2026-11-16 to 2026-
 
 | Machine | OS | Build verified | SpireParty loads |
 | --- | --- | --- | --- |
-| Windows VM | Windows 11 Pro 10.0.26200 | v0.114.0 / Steam 26909018 | Yes (0.1.0, played by the user on v0.114.0 before 2026-12-06; 0.2.0 Debug, 2026-12-06: check-update launch, autopilot party) |
-| Linux laptop | Fedora 44 (kernel 7.2.13) | v0.114.0, `public-beta` (user report: 0.1.0 played across Windows and Linux on this build) | Yes (0.1.0, user report before 2026-12-06) |
+| Windows VM | Windows 11 Pro 10.0.26200 | v0.114.0 / Steam 26909018 | Yes (0.1.0, played by the user on v0.114.0 before 2026-12-06; 0.2.0 Debug, 2026-12-06: check-update launch, all 8 scenarios, Run History screenshots for 5 and 8 players) |
+| Linux laptop | Fedora 44 (kernel 7.2.13) | v0.114.0, `public-beta` (user report: 0.1.0 played across Windows and Linux on this build) | Yes (0.1.0, user report before 2026-12-06; 0.2.1 test build, 2026-12-06: game starts, Run History checked by the user) |

@@ -49,6 +49,7 @@ All switches live in the shipped DLL, in every build, so a release can be tested
 | `--spireparty-modifiers=a,b` | Autopilot host of a Custom party: tick these modifiers (type names: `DeadlyEvents`, `Flight`, `Vintage`, `Draft`, …) in the lobby. |
 | `--spireparty-shots=<dir>` | Save a PNG of the game's viewport whenever a screen of interest opens (lobby, combat, rest site, treasure, shop, map, game over). |
 | `--spireparty-test-diverge=N` | One client only: flip its N-th checksum of a session, so the host sees a state divergence (tests the diagnostics, task 3.12). |
+| `--spireparty-runhistory[=N]` | Opens Compendium → Run History from the main menu, shows the first run with at least N players (default 5), logs the top area's layout (`dev runhistory: …` lines: names, types, rectangles) and, with `--spireparty-shots`, saves a screenshot. Put the runs in the test profile's `modded/profile1/saves/history/` first. |
 | `--spireparty-chattest` | Once in a run: presses T, types a line key by key and presses Enter (through `Input.ParseInputEvent`, so the chat adapter and text box see ordinary key events), waits for the line to come back, hides it with T, sends a burst of 14 lines (one long), reopens with T, T and closes with Esc. Logs `dev chat: …`; with `--spireparty-shots` saves `chat-1-typing.png` … `chat-6-after-esc.png`. |
 | `--spireparty-killturn=N` | Autopilot host runs the console's `kill all` from turn N of a fight. **Avoid:** it can misalign checksums when it ends a fight (findings → M3). Use `-test-enemyhp` instead. |
 
