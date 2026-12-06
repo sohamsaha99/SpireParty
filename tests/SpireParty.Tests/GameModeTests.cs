@@ -60,7 +60,7 @@ public class GameModeTests
     [Fact]
     public void Welcome_CarriesMode()
     {
-        var w = new Welcome(7000002, "ravi", "gate", null, "everything", 2, Mode: "blitz");
+        var w = new Welcome(7000002, "ravi", "gate", "everything", 2, Mode: "blitz");
         var frame = ControlCodec.Encode(w);
         var back = (Welcome)ControlCodec.Decode(frame.AsSpan(4));
         Assert.Equal("blitz", back.Mode);

@@ -43,48 +43,6 @@ public class SeatTests
     public void PartyFolderName_IsSafe(string name, string folder) => Assert.Equal(folder, SeatRules.PartyFolderName(name));
 
     [Fact]
-    public void Token_GeneratedFormat()
-    {
-        for (int i = 0; i < 50; i++)
-            Assert.Matches("^[a-z]+-[a-z]+-[1-9][0-9]$", SeatTokens.Generate());
-    }
-
-    [Fact]
-    public void Token_HashVerify_ToleratesCaseAndSpacing_RejectsWrong()
-    {
-        string hash = SeatTokens.Hash("amber-otter-41");
-        Assert.True(SeatTokens.Verify("amber-otter-41", hash));
-        Assert.True(SeatTokens.Verify(" Amber Otter 41 ", hash));
-        Assert.False(SeatTokens.Verify("amber-otter-42", hash));
-        Assert.False(SeatTokens.Verify("", hash));
-        Assert.False(SeatTokens.Verify("amber-otter-41", "garbage"));
-        Assert.False(SeatTokens.Verify("amber-otter-41", "sha256$!!$!!"));
-    }
-
-    [Fact]
-    public void Token_HashIsSalted() => Assert.NotEqual(SeatTokens.Hash("amber-otter-41"), SeatTokens.Hash("amber-otter-41"));
-
-    [Fact]
-    public void Limiter_BlocksAfterMaxFailures_UnblocksAfterWindow_ResetsOnSuccess()
-    {
-        var now = new DateTime(2026, 11, 17, 12, 0, 0, DateTimeKind.Utc);
-        var limiter = new FailedAttemptLimiter(3, TimeSpan.FromMinutes(1), () => now);
-
-        for (int i = 0; i < 3; i++) limiter.RecordFailure("100.64.0.9");
-        Assert.True(limiter.IsBlocked("100.64.0.9"));
-        Assert.False(limiter.IsBlocked("100.64.0.10"));
-
-        now = now.AddSeconds(61);
-        Assert.False(limiter.IsBlocked("100.64.0.9"));
-
-        limiter.RecordFailure("100.64.0.9");
-        limiter.RecordFailure("100.64.0.9");
-        limiter.RecordSuccess("100.64.0.9");
-        limiter.RecordFailure("100.64.0.9");
-        Assert.False(limiter.IsBlocked("100.64.0.9"));
-    }
-
-    [Fact]
     public void PartyStore_CreateListLoadSave_OnTempDir()
     {
         string dir = Path.Combine(Path.GetTempPath(), "spireparty-test-" + Guid.NewGuid().ToString("N"));

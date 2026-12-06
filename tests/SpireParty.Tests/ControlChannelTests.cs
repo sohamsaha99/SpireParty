@@ -20,10 +20,9 @@ public class ControlCodecTests
     {
         ControlMessage[] all =
         {
-            new Hello("0.1.0", "v0.113.1", "d09d48e5", "ravi", "amber-otter-41"),
-            new Welcome(7000002, "ravi", "gate", "amber-otter-41", "everything", 2),
-            new Welcome(7000002, "ravi", "gate", null, "everything", 2),
-            new Refuse("wrong_token", "Wrong token for seat \"ravi\"."),
+            new Hello("0.1.0", "v0.113.1", "d09d48e5", "ravi", "Ravi"),
+            new Welcome(7000002, "ravi", "gate", "everything", 2),
+            new Refuse("seat_in_use", "Seat \"ravi\" is already connected from another game."),
             new Heartbeat(),
             new Bye("left"),
             new ChatSend("hello [b]party[/b] ✨"),
@@ -111,11 +110,11 @@ public class ControlServerTests
     }
 
     static ControlMessage AdmitRavi(Hello h, IPAddress from, IReadOnlyCollection<string> connected) =>
-        h.Token == "good-token-11"
-            ? new Welcome(7000002, h.SeatId, "gate", null, "everything", 1)
-            : new Refuse("wrong_token", "Wrong token.");
+        h.SeatId == "ravi"
+            ? new Welcome(7000002, h.SeatId, "gate", "everything", 1)
+            : new Refuse("lobby_closed", "No such seat.");
 
-    static Hello Hello(string token) => new("0.1.0", "v0.113.1", "d09d48e5", "ravi", token);
+    static Hello Hello(string seat) => new("0.1.0", "v0.113.1", "d09d48e5", seat);
 
     [Fact]
     public async Task Welcome_GrantsAndConnects_LeaveIsReportedAsLeft()
@@ -125,7 +124,7 @@ public class ControlServerTests
         var lost = new TaskCompletionSource<string>();
         server.SeatLost += (_, reason) => lost.TrySetResult(reason);
 
-        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("good-token-11"));
+        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("ravi"));
         Assert.NotNull(result.Client);
         Assert.Equal(7000002UL, result.Client!.Welcome.PlayerId);
         await WaitUntil(() => server.ConnectedSeatIds.Contains("ravi"));
@@ -142,9 +141,9 @@ public class ControlServerTests
     {
         int port = FreePort();
         using var server = StartServer(port, AdmitRavi);
-        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("bad"));
+        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("bob"));
         Assert.Null(result.Client);
-        Assert.Equal("wrong_token", Assert.IsType<Refuse>(result.Reply).Code);
+        Assert.Equal("lobby_closed", Assert.IsType<Refuse>(result.Reply).Code);
         Assert.Empty(server.ConnectedSeatIds);
     }
 
@@ -159,7 +158,7 @@ public class ControlServerTests
         // A raw client that says hello and then goes silent (like a frozen game).
         using var raw = new TcpClient();
         await raw.ConnectAsync(IPAddress.Loopback, port);
-        await ControlCodec.WriteAsync(raw.GetStream(), Hello("good-token-11"), CancellationToken.None);
+        await ControlCodec.WriteAsync(raw.GetStream(), Hello("ravi"), CancellationToken.None);
         Assert.IsType<Welcome>(await ControlCodec.ReadAsync(raw.GetStream(), CancellationToken.None));
 
         Assert.Equal("timeout", await lost.Task.WaitAsync(TimeSpan.FromSeconds(5)));
@@ -173,7 +172,7 @@ public class ControlServerTests
         var atHost = new TaskCompletionSource<(ControlSeat, ControlMessage)>();
         server.MessageReceived += (seat, m) => atHost.TrySetResult((seat, m));
 
-        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("good-token-11"));
+        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("ravi"));
         var atClient = new TaskCompletionSource<ChatBroadcast>();
         result.Client!.ChatReceived += c => atClient.TrySetResult(c);
         await WaitUntil(() => server.ConnectedSeatIds.Count == 1);
@@ -194,7 +193,7 @@ public class ControlServerTests
     {
         int port = FreePort();
         var server = StartServer(port, AdmitRavi);
-        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("good-token-11"));
+        var result = await ControlClient.ConnectAsync("127.0.0.1", port, Hello("ravi"));
         var hostLost = new TaskCompletionSource<string>();
         result.Client!.HostLost += r => hostLost.TrySetResult(r);
         await WaitUntil(() => server.ConnectedSeatIds.Count == 1);

@@ -1,7 +1,7 @@
 {
   "id": "SpireParty",
   "name": "SpireParty",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "SpireParty",
   "description": "Co-op runs for up to 8 players over direct connect (Tailscale or NordVPN Meshnet), with join and leave between encounters.",
   "dependencies": [],

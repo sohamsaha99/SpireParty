@@ -4,23 +4,25 @@ The game build SpireParty is developed and tested against. Re-check `release_inf
 
 | Field | Value |
 | --- | --- |
-| Checked on | 2026-11-16, re-checked 2026-11-17 before the M1 gate and 2026-11-18 for M3, and 2026-11-19 with `tools/check-update.ps1` (all steps PASS, 17/17 adapters; unchanged; `sts2.dll` SHA-256 starts 62ecbe91093e1fa8) |
+| Checked on | 2026-12-06 with `tools/check-update.ps1` (steps 1-4: 0 fail, 2 review, all 18 adapters applied, 19 with 0.2.0's RunHistory; `sts2.dll` SHA-256 starts ddceb87905b6096d) |
 | Steam branch (beta key) | `public-beta` |
-| Steam build ID | 26660232 |
-| `release_info.json` version | v0.113.1 |
-| `release_info.json` commit | d09d48e5 |
-| `release_info.json` date | 2026-11-14T02:31:11+00:00 |
-| `release_info.json` branch | v0.113.1 |
-| `release_info.json` main_assembly_hash | 358281912 |
+| Steam build ID | 26909018 |
+| `release_info.json` version | v0.114.0 |
+| `release_info.json` commit | a7b9a9c0 |
+| `release_info.json` date | 2026-11-25T01:08:25+00:00 |
+| `release_info.json` branch | v0.114.0 |
+| `release_info.json` main_assembly_hash | -1918903744 |
 | .NET runtime (`sts2.runtimeconfig.json`) | Microsoft.NETCore.App 9.0.7, tfm net9.0 |
 | Engine | MegaDot v4.5.1.m.14.mono.custom_build |
-| `sts2.dll` size (Windows) | 10,648,064 bytes |
-| Save versions (log) | PrefsSave v2; ProfileSave v2; SerializableProgress v24; RunHistory v11; SerializableRun v21; SettingsSave v8 |
-| ModelIdSerializationCache hash (vanilla, log) | 1748280997 |
+| `sts2.dll` size (Windows) | 10,700,288 bytes |
+| Save versions (log) | PrefsSave v2; ProfileSave v2; SerializableProgress v25; RunHistory v12; SerializableRun v22; SettingsSave v8 |
+| ModelIdSerializationCache hash (vanilla, log) | 3397020519 |
+
+Previous build: v0.113.1 (d09d48e5), Steam 26660232, checked 2026-11-16 to 2026-11-19.
 
 ## Machines
 
 | Machine | OS | Build verified | SpireParty loads |
 | --- | --- | --- | --- |
-| Windows VM | Windows 11 Pro 10.0.26200 | v0.113.1 / Steam 26660232 | Yes (0.0.1, 2026-11-16; 0.1.0 release zip with chat, 2026-11-19: 4-player autopilot party to Act 2 with chat tests on host and c2, checksums match, 30/30 chat lines everywhere) |
-| Linux laptop | Fedora 44 (kernel 7.2.13) | v0.113.1 / Steam 26660232, `public-beta`; Linux `main_assembly_hash` 1531542858 (differs from Windows, expected) | Yes (0.0.1, 2026-11-17) |
+| Windows VM | Windows 11 Pro 10.0.26200 | v0.114.0 / Steam 26909018 | Yes (0.1.0, played by the user on v0.114.0 before 2026-12-06; 0.2.0 Debug, 2026-12-06: check-update launch, autopilot party) |
+| Linux laptop | Fedora 44 (kernel 7.2.13) | v0.114.0, `public-beta` (user report: 0.1.0 played across Windows and Linux on this build) | Yes (0.1.0, user report before 2026-12-06) |

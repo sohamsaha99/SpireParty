@@ -1,6 +1,6 @@
 # The M2 roster flows, automated (M3 task 3.10). Standard mode, 5 players on autopilot:
 #   1. new party; play; Save and Quit
-#   2. bench c4 and reset c3's token; Continue: c3 claims its seat again with a new token, c4 is refused as benched
+#   2. bench c4; Continue: c3 rejoins by seat ID alone, c4 is refused as benched
 #   3. restore c4 and add c5; Continue with everyone
 #   4. restore the newest backup (undoes "add c5"); Continue: c5 is refused, the rest play on
 # Then the log checker and the profile hash compare.
@@ -18,10 +18,9 @@ try {
     Wait-SaveAndQuit $Run
     Stop-Party
 
-    Start-Party $Run ($common + @{ Clients = 4; Continue = $true; Refused = @(4); SaveAfter = 2; Roster = "bench,c4;reset,c3" })
+    Start-Party $Run ($common + @{ Clients = 4; Continue = $true; Refused = @(4); SaveAfter = 2; Roster = "bench,c4" })
     Assert-Log $Run "host-r2.log" "roster bench c4 .* -> ok"
-    Assert-Log $Run "host-r2.log" "roster reset c3 .* -> ok"
-    Wait-Host $Run "open seat .c3. .* claimed with a new token"
+    Wait-Host $Run "seat .c3. .player [0-9]*. claimed from"
     Assert-Log $Run "c4-r2.log" "dev launch: join .* -> .*benched"
     Wait-SaveAndQuit $Run
     Stop-Party

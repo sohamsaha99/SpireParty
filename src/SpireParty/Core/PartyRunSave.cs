@@ -71,13 +71,6 @@ public static class PartyRunSave
         File.Delete(path + ".backup");
     }
 
-    public static void WriteHistory(string historyDir, RunHistory history)
-    {
-        Directory.CreateDirectory(historyDir);
-        string json = JsonSerializationUtility.ToJson(history);
-        File.WriteAllText(Path.Combine(historyDir, $"{history.StartTime}.run"), json);
-    }
-
     static readonly object WriteLock = new();
 
     static void WriteAtomic(string path, byte[] bytes)

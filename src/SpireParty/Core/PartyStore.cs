@@ -81,6 +81,58 @@ public sealed class PartyStore
     public string BenchedPath(string folder, string seatId) => Path.Combine(BenchedDir(folder), SeatRules.Normalize(seatId) + ".json");
     public string BackupsDir(string folder) => Path.Combine(PartyDir(folder), "backups");
 
+    /// <summary>
+    /// The party's run has ended, so its folder can be put away (the run is in the game's Run History):
+    /// <list type="bullet">
+    /// <item>party.json says <c>finished</c> (set by the host when the run ends, 0.2.0);</item>
+    /// <item>a party from before 0.2.0: no run save and a <c>.run</c> in its history folder (0.2.0 writes none there);</item>
+    /// <item>a folder with no party.json: what a client kept for a party it joined before 0.2.0 (history, replays).</item>
+    /// </list>
+    /// An unreadable party.json counts as not finished (fail closed).
+    /// </summary>
+    public bool IsFinished(string folder)
+    {
+        string partyFile = PartyFilePath(folder);
+        if (!File.Exists(partyFile)) return Directory.Exists(PartyDir(folder));
+        try
+        {
+            if (PartyFile.Parse(File.ReadAllText(partyFile), out _).Finished) return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        return !File.Exists(RunSavePath(folder)) && Directory.Exists(HistoryDir(folder))
+            && Directory.EnumerateFiles(HistoryDir(folder), "*.run").Any();
+    }
+
+    /// <summary>
+    /// Moves every finished party folder to <see cref="DeletedDir"/>, as Delete does, so only the newest
+    /// <paramref name="keep"/> deleted parties stay. Covers host parties and the folders a client kept for a
+    /// party it joined before 0.2.0 (history and replays, no party.json). Returns the folders moved. A folder that cannot be
+    /// moved is skipped with a warning. Never call it while a session runs: the session writes into its folder.
+    /// </summary>
+    public IReadOnlyList<string> PutAwayFinished(DateTime now, int keep)
+    {
+        var moved = new List<string>();
+        if (!Directory.Exists(_partiesDir)) return moved;
+        foreach (var folder in Directory.GetDirectories(_partiesDir).Select(Path.GetFileName).OfType<string>()
+                     .OrderBy(n => n, StringComparer.Ordinal))
+        {
+            if (!IsFinished(folder)) continue;
+            try
+            {
+                Delete(folder, now, keep);
+                moved.Add(folder);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                Warnings.Add($"could not put away finished party \"{folder}\": {e.Message}");
+            }
+        }
+        return moved;
+    }
+
     public IReadOnlyList<string> List()
     {
         if (!Directory.Exists(_partiesDir)) return Array.Empty<string>();

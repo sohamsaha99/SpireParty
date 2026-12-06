@@ -19,8 +19,8 @@ public sealed class PartyEditorTests : IDisposable
         File.Copy(Path.Combine(AppContext.BaseDirectory, "fixtures", "three-player.save"), _store.RunSavePath(Folder));
         var p = new PartyFile { Name = "Crew", NextPlayerId = 7_000_004 };
         p.Seats.Add(new Seat { SeatId = "host", PlayerId = 1, DisplayName = "Host" });
-        p.Seats.Add(new Seat { SeatId = "tester", PlayerId = 7_000_002, DisplayName = "Tess", TokenHash = "sha256$a$b" });
-        p.Seats.Add(new Seat { SeatId = "newbie", PlayerId = 7_000_003, DisplayName = "newbie", TokenHash = "sha256$a$b" });
+        p.Seats.Add(new Seat { SeatId = "tester", PlayerId = 7_000_002, DisplayName = "Tess", });
+        p.Seats.Add(new Seat { SeatId = "newbie", PlayerId = 7_000_003, DisplayName = "newbie", });
         _store.Save(Folder, p);
         _editor = new PartyEditor(_store, new PartyBackups(_store, () => _now = _now.AddSeconds(1)), Folder, 20);
     }
@@ -83,7 +83,6 @@ public sealed class PartyEditorTests : IDisposable
         Assert.Null(problem);
         Assert.Equal(new[] { "host", "active", "active" }, seats.Select(s => s.Status));
         Assert.Equal("Tess", seats[1].Name);
-        Assert.False(seats[1].Open);
         Assert.True(seats[0].Hp > 0 && seats[0].Gold >= 0);
         Assert.StartsWith("CHARACTER.", seats[2].Character);
     }
@@ -110,14 +109,13 @@ public sealed class PartyEditorTests : IDisposable
     }
 
     [Fact]
-    public void Add_AppliesCatchUpAndLeavesTheSeatOpen()
+    public void Add_AppliesCatchUp()
     {
         int highestGold = _editor.Seats(out _).Max(s => s.Gold!.Value);
         Assert.Null(_editor.Add("Charlie", "Charlie C", "CHARACTER.SILENT", FakeBuild));
 
         var added = Seat("charlie");
         Assert.Equal("active", added.Status);
-        Assert.True(added.Open);
         Assert.Equal("Charlie C", added.Name);
         Assert.Equal(Math.Max(99, highestGold), added.Gold); // default catch-up: highest
         Assert.Equal(added.MaxHp, added.Hp);
@@ -133,13 +131,11 @@ public sealed class PartyEditorTests : IDisposable
     }
 
     [Fact]
-    public void RenameAndResetToken_ChangeOnlyPartyJson()
+    public void Rename_ChangesOnlyPartyJson()
     {
         byte[] save = File.ReadAllBytes(_store.RunSavePath(Folder));
         Assert.Null(_editor.Rename("tester", "  Tess   the Brave "));
-        Assert.Null(_editor.ResetToken("tester"));
         Assert.Equal("Tess the Brave", Seat("tester").Name);
-        Assert.True(Seat("tester").Open);
         Assert.Equal(save, File.ReadAllBytes(_store.RunSavePath(Folder)));
         Assert.Equal("Enter a name.", _editor.Rename("tester", "   "));
     }

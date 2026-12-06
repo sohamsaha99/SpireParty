@@ -58,10 +58,16 @@ function Wait-SaveAndQuit([string]$Run, [int]$TimeoutSeconds = 900) {
     Wait-Host $Run "host session for .* ended" 1 120
 }
 
-# A line must (or must not) appear in a given log of the run.
-function Assert-Log([string]$Run, [string]$LogName, [string]$Pattern, [switch]$Absent) {
+# A line must (or must not) appear in a given log of the run. A line that must appear is waited for up to
+# $WaitSeconds: a client that starts last can still be in its menu preload (about 16 s, the dev launch waits for it).
+function Assert-Log([string]$Run, [string]$LogName, [string]$Pattern, [switch]$Absent, [int]$WaitSeconds = 60) {
     $path = Join-Path (Get-RunDir $Run) $LogName
-    $hit = Select-String -Path $path -Pattern $Pattern -ErrorAction SilentlyContinue | Select-Object -First 1
+    $deadline = (Get-Date).AddSeconds($(if ($Absent) { 0 } else { $WaitSeconds }))
+    do {
+        $hit = Select-String -Path $path -Pattern $Pattern -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($hit -or $Absent) { break }
+        Start-Sleep -Seconds 2
+    } while ((Get-Date) -lt $deadline)
     if ($Absent -and $hit) { throw "Unexpected in ${LogName}: $($hit.Line)" }
     if (-not $Absent -and -not $hit) { throw "Missing in ${LogName}: '$Pattern'" }
     Write-Host "   ok: $LogName $(if ($Absent) { 'has no' } else { 'has' }) '$Pattern'"

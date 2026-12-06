@@ -77,7 +77,8 @@ public static class Autopilot
     static object? _room;
     static bool _roomHandled;
     static int _roomTries;
-    static bool _restChosen, _restProceeded, _chestOpened, _relicPicked, _treasureProceeded;
+    static bool _restChosen, _restProceeded, _chestOpened, _treasureProceeded;
+    static DateTime _relicPickedAt;
     // The map is still open with voting enabled for a moment after a room is entered. Vote only after it
     // has closed once in this room, and in an event only after our own event has finished.
     static bool _mapClosedSinceEntry, _eventDone, _eventSeen;
@@ -132,7 +133,8 @@ public static class Autopilot
             _room = room;
             _roomHandled = false;
             _roomTries = 0;
-            _restChosen = _restProceeded = _chestOpened = _relicPicked = _treasureProceeded = false;
+            _restChosen = _restProceeded = _chestOpened = _treasureProceeded = false;
+            _relicPickedAt = DateTime.MinValue;
             _mapClosedSinceEntry = _eventDone = _eventSeen = false;
             _roomEnteredAt = Time.GetTicksMsec();
             _votedOnMap = false;
@@ -215,7 +217,7 @@ public static class Autopilot
         }
         if (type == RoomType.Treasure)
         {
-            await Treasure();
+            await Treasure(me);
             return;
         }
         if (type == RoomType.RestSite)
@@ -263,8 +265,13 @@ public static class Autopilot
         }
     }
 
-    /// <summary>Treasure: open the chest once, pick one relic once, then Proceed (contested relics are settled by the game).</summary>
-    static async Task Treasure()
+    /// <summary>
+    /// Treasure: open the chest once, pick a relic in every picking round, then Proceed (contested relics are settled
+    /// by the game). Since v0.114.0 a Blitz room has two rounds in co-op too: the autopilot picks whenever its vote for
+    /// the current round is missing (<c>TreasureRoomRelicSynchronizer.GetPlayerVote</c>), at most every 5 seconds so a
+    /// pick in flight is not changed.
+    /// </summary>
+    static async Task Treasure(Player me)
     {
         if (Engine.GetMainLoop() is not SceneTree tree) return;
         var room = tree.Root.GetNodeOrNull<NTreasureRoom>("/root/Game/RootSceneContainer/Run/RoomContainer/TreasureRoom");
@@ -278,12 +285,14 @@ public static class Autopilot
             await Task.Delay(1500);
             return;
         }
-        if (!_relicPicked)
+        var sync = RunManager.Instance.TreasureRoomRelicSynchronizer;
+        bool voted = sync.CurrentRelics == null || sync.CurrentRelics.Count == 0 || sync.GetPlayerVote(me).voteReceived;
+        if (!voted && DateTime.Now - _relicPickedAt > TimeSpan.FromSeconds(5))
         {
             var relics = FindAll<NTreasureRoomRelicHolder>(room).Where(h => h.IsEnabled && h.IsVisibleInTree()).ToList();
             if (relics.Count > 0)
             {
-                _relicPicked = true;
+                _relicPickedAt = DateTime.Now;
                 Log.Info($"{ModEntry.LogTag} autopilot: treasure relic");
                 Random.NextItem(relics)!.ForceClick();
                 await Task.Delay(1000);

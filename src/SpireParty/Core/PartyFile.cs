@@ -12,8 +12,6 @@ public sealed class Seat
 {
     public required string SeatId { get; init; }
     public required ulong PlayerId { get; init; }
-    /// <summary>Salted hash from <see cref="SeatTokens.Hash"/>; empty = no token set yet.</summary>
-    public string TokenHash { get; set; } = "";
     public string DisplayName { get; set; } = "";
     public SeatKind Kind { get; set; } = SeatKind.Native;
     public SeatState State { get; set; } = SeatState.Active;
@@ -31,6 +29,8 @@ public sealed class PartyFile
     public int MaxPlayers { get; set; } = 8;
     /// <summary>Game mode of the party's run (<see cref="PartyModes"/>), chosen when the party is created.</summary>
     public string Mode { get; set; } = PartyModes.Standard;
+    /// <summary>The party's run has ended (0.2.0). The party then moves to deleted/ at the next game start or Host screen.</summary>
+    public bool Finished { get; set; }
     /// <summary>"everything" or "mirrorHost".</summary>
     public string Unlocks { get; set; } = "everything";
     public double EnemyHealthMultiplier { get; set; } = 1.0;
@@ -55,6 +55,7 @@ public sealed class PartyFile
             Name = j.String("name", ""),
             MaxPlayers = j.Int("maxPlayers", 8, 2, 8),
             Mode = j.Choice("mode", PartyModes.Standard, PartyModes.All),
+            Finished = j.Bool("finished", false),
             Unlocks = j.Choice("unlocks", "everything", "everything", "mirrorHost"),
             EnemyHealthMultiplier = j.Double("enemyHealthMultiplier", 1.0, 0.5, 3.0),
             TurnTimerSeconds = j.Int("turnTimerSeconds", 0),
@@ -95,7 +96,6 @@ public sealed class PartyFile
             {
                 SeatId = seatId,
                 PlayerId = playerId,
-                TokenHash = s.String("tokenHash", ""),
                 DisplayName = s.String("displayName", seatId),
                 Kind = s.Choice("kind", "native", "native", "browser") == "browser" ? SeatKind.Browser : SeatKind.Native,
                 State = s.Choice("state", "active", "active", "benched", "empty") switch
@@ -124,6 +124,7 @@ public sealed class PartyFile
             ["name"] = Name,
             ["maxPlayers"] = MaxPlayers,
             ["mode"] = Mode,
+            ["finished"] = Finished,
             ["unlocks"] = Unlocks,
             ["enemyHealthMultiplier"] = EnemyHealthMultiplier,
             ["turnTimerSeconds"] = TurnTimerSeconds,
@@ -139,7 +140,6 @@ public sealed class PartyFile
             {
                 ["seatId"] = s.SeatId,
                 ["playerId"] = s.PlayerId,
-                ["tokenHash"] = s.TokenHash,
                 ["displayName"] = s.DisplayName,
                 ["kind"] = s.Kind == SeatKind.Browser ? "browser" : "native",
                 ["state"] = s.State.ToString().ToLowerInvariant(),

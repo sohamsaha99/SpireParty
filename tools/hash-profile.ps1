@@ -22,6 +22,8 @@ if ($Before -or $After) {
     $changes = 0
     foreach ($k in (@($old.Keys) + @($new.Keys) | Sort-Object -Unique)) {
         if (-not $new.ContainsKey($k)) { "REMOVED  $k"; $changes++ }
+        # Hard rule 1's one exception (0.2.0): a finished party run adds one new run history file.
+        elseif (-not $old.ContainsKey($k) -and $k -match '/saves/history/\d+\.run$') { "ADDED (run history)  $k" }
         elseif (-not $old.ContainsKey($k)) { "ADDED    $k"; $changes++ }
         elseif ($old[$k] -ne $new[$k]) { "CHANGED  $k"; $changes++ }
     }

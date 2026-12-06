@@ -22,16 +22,16 @@ public class DiagnosticsTests : IDisposable
     [Fact]
     public void WithoutTokenHashes_RemovesEveryHash_KeepsTheRest()
     {
-        var party = new PartyFile { Name = "gate" };
-        party.Seats.Add(new Seat { SeatId = "host", PlayerId = 1, TokenHash = "" });
-        party.Seats.Add(new Seat { SeatId = "ravi", PlayerId = 7_000_002, TokenHash = SeatTokens.Hash("amber-otter-41") });
-        string clean = DiagnosticsBundle.WithoutTokenHashes(party.ToJson())!;
+        // party.json files written before 0.2.0 still carry token hashes.
+        const string old = """
+            {"name":"gate","seats":[{"seatId":"host","playerId":1,"tokenHash":""},
+              {"seatId":"ravi","playerId":7000002,"tokenHash":"sha256$c2FsdA==$aGFzaA=="}]}
+            """;
+        string clean = DiagnosticsBundle.WithoutTokenHashes(old)!;
 
-        Assert.DoesNotContain(party.Seats[1].TokenHash, clean);
+        Assert.DoesNotContain("aGFzaA==", clean);
         Assert.Contains("\"ravi\"", clean);
-        var back = PartyFile.Parse(clean, out _);
-        Assert.Equal(2, back.Seats.Count);
-        Assert.All(back.Seats, s => Assert.Equal(s.TokenHash.Length == 0 ? "" : "(removed)", s.TokenHash));
+        Assert.Equal(2, PartyFile.Parse(clean, out _).Seats.Count);
     }
 
     [Theory]

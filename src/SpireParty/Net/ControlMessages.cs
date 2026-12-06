@@ -15,16 +15,16 @@ namespace SpireParty.Net;
 /// <summary>Messages on the SpireParty control channel (TCP, game port number).</summary>
 public abstract record ControlMessage;
 
-/// <summary>Client → host, first message. Token is empty when asking for a new seat. Name is the display name the player typed (empty = keep).</summary>
-public sealed record Hello(string SpirePartyVersion, string GameVersion, string GameCommit, string SeatId, string Token, string Name = "") : ControlMessage;
+/// <summary>Client → host, first message. Name is the display name the player typed (empty = keep).</summary>
+public sealed record Hello(string SpirePartyVersion, string GameVersion, string GameCommit, string SeatId, string Name = "") : ControlMessage;
 
 /// <summary>
-/// Host → client. <see cref="NewToken"/> is set only when the seat was just created or claimed while open.
+/// Host → client.
 /// <see cref="HostUnlocks"/> (the game's JSON for the host's unlock state) and the host's ascension limits are set
 /// only when <see cref="Unlocks"/> is "mirrorHost". <see cref="EnemyHealthMultiplier"/> is the party's setting
 /// (missing = 1, the game's own values); every peer must use the host's, since every peer computes enemy HP.
 /// </summary>
-public sealed record Welcome(ulong PlayerId, string SeatId, string PartyName, string? NewToken, string Unlocks, int HeartbeatSeconds,
+public sealed record Welcome(ulong PlayerId, string SeatId, string PartyName, string Unlocks, int HeartbeatSeconds,
                              IReadOnlyDictionary<ulong, string>? Names = null,
                              string? HostUnlocks = null, int HostMaxStandardAscension = 0, int HostMaxBlitzAscension = 0,
                              decimal EnemyHealthMultiplier = 1m, int TurnTimerSeconds = 0, int AfkStrikes = 2,
@@ -72,12 +72,12 @@ public static class ControlCodec
             Hello h => new JsonObject
             {
                 ["type"] = "hello", ["spireparty"] = h.SpirePartyVersion, ["gameVersion"] = h.GameVersion,
-                ["gameCommit"] = h.GameCommit, ["seatId"] = h.SeatId, ["token"] = h.Token, ["name"] = h.Name,
+                ["gameCommit"] = h.GameCommit, ["seatId"] = h.SeatId, ["name"] = h.Name,
             },
             Welcome w => new JsonObject
             {
                 ["type"] = "welcome", ["playerId"] = w.PlayerId, ["seatId"] = w.SeatId, ["party"] = w.PartyName,
-                ["newToken"] = w.NewToken, ["unlocks"] = w.Unlocks, ["heartbeatSeconds"] = w.HeartbeatSeconds,
+                ["unlocks"] = w.Unlocks, ["heartbeatSeconds"] = w.HeartbeatSeconds,
                 ["names"] = w.Names == null ? null : EncodeNames(w.Names),
                 ["hostUnlocks"] = w.HostUnlocks, ["hostMaxStandardAscension"] = w.HostMaxStandardAscension,
                 ["hostMaxBlitzAscension"] = w.HostMaxBlitzAscension, ["enemyHealthMultiplier"] = w.EnemyHealthMultiplier,
@@ -121,9 +121,8 @@ public static class ControlCodec
         {
             return Str("type") switch
             {
-                "hello" => new Hello(Str("spireparty"), Str("gameVersion"), Str("gameCommit"), Str("seatId"), Str("token"), Str("name")),
+                "hello" => new Hello(Str("spireparty"), Str("gameVersion"), Str("gameCommit"), Str("seatId"), Str("name")),
                 "welcome" => new Welcome(o["playerId"]!.GetValue<ulong>(), Str("seatId"), Str("party"),
-                    o["newToken"] is JsonValue t && t.TryGetValue(out string? nt) ? nt : null,
                     Str("unlocks"), o["heartbeatSeconds"]?.GetValue<int>() ?? 2, DecodeNames(o["names"]),
                     o["hostUnlocks"] is JsonValue hu && hu.TryGetValue(out string? hus) ? hus : null,
                     o["hostMaxStandardAscension"]?.GetValue<int>() ?? 0, o["hostMaxBlitzAscension"]?.GetValue<int>() ?? 0,

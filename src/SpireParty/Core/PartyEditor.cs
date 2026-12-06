@@ -9,9 +9,8 @@ namespace SpireParty.Core;
 
 /// <summary>What the roster screen shows for one seat.</summary>
 /// <param name="Status">"host", "active", "not in run", "benched" or "removed".</param>
-/// <param name="Open">The seat has no token yet: the next join with its seat ID claims it.</param>
 /// <param name="Character">The game's character ID ("CHARACTER.SILENT"), or "" if unknown.</param>
-public sealed record SeatView(string SeatId, string Name, string Status, bool Open, string Character,
+public sealed record SeatView(string SeatId, string Name, string Status, string Character,
                               int? Hp, int? MaxHp, int? Gold);
 
 /// <summary>
@@ -79,7 +78,6 @@ public sealed class PartyEditor
                     _ => run == null || player != null ? "active" : "not in run",
                 };
             views.Add(new SeatView(seat.SeatId, names.GetValueOrDefault(seat.PlayerId, seat.SeatId), status,
-                RosterEdit.IsOpen(seat) && seat.State != SeatState.Empty,
                 player?.CharacterId?.ToString() ?? seat.Character, player?.CurrentHp, player?.MaxHp, player?.Gold));
         }
         return views;
@@ -144,19 +142,11 @@ public sealed class PartyEditor
         if (seat.State == SeatState.Empty) return $"Seat \"{seat.SeatId}\" is already removed.";
         bool wasBenched = seat.State == SeatState.Benched;
         seat.State = SeatState.Empty;
-        seat.TokenHash = "";
         return RosterCommit.Write(_store, _backups, Folder, _keep, $"remove {seat.SeatId}", null, party, seat.SeatId,
             wasBenched ? RosterResult.Done(deleteBenched: true) : null);
     }
 
     // ---- party.json only
-
-    public string? ResetToken(string seatId)
-    {
-        var party = LoadParty();
-        var result = RosterEdit.ResetToken(party, seatId);
-        return result.Ok ? RosterCommit.Write(_store, _backups, Folder, _keep, $"reset token {SeatRules.Normalize(seatId)}", null, party) : result.Refusal;
-    }
 
     public string? Rename(string seatId, string name)
     {

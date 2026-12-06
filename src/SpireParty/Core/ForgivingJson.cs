@@ -50,7 +50,7 @@ public sealed class ForgivingJson
         }
     }
 
-    bool TryGet(string key, out JsonElement value)
+    public bool TryGet(string key, out JsonElement value)
     {
         value = default;
         return _root.ValueKind == JsonValueKind.Object && _root.TryGetProperty(key, out value)

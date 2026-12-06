@@ -49,6 +49,7 @@ public static class ModEntry
         new GameModesAdapter(),
         new DivergenceAdapter(),
         new ChatInputAdapter(),
+        new RunHistoryAdapter(),
     };
 
     public static void Init()
@@ -73,6 +74,7 @@ public static class ModEntry
             if (!Adapters.IsFeatureEnabled(Features_.MoreThanFourPlayers))
                 Core.RosterEdit.GameCap = Core.RosterEdit.VanillaCap;
             Log.Info($"{LogTag} player cap {Core.RosterEdit.GameCap}");
+            TidyFolder();
             UI.MainThread.Ensure();
             UI.TurnTimerView.Start();
             UI.AfkView.Start();
@@ -82,6 +84,24 @@ public static class ModEntry
         {
             // Never crash the game from a mod initializer.
             try { Log.Error($"{LogTag} startup failed, SpireParty disabled: {e}"); } catch { }
+        }
+    }
+
+    /// <summary>Moves finished parties to deleted/ and caps the Run History records (<see cref="Core.Tidy"/>). Never throws.</summary>
+    public static void TidyFolder()
+    {
+        if (Core.SpirePartySession.IsActive) return;
+        try
+        {
+            var r = Core.Tidy.Run(PlatformInfo.SpirePartyDataDir, DateTime.Now);
+            foreach (var folder in r.PutAway)
+                Log.Info($"{LogTag} finished party \"{folder}\" moved to deleted/ (its run is in Run History)");
+            if (r.RecordsRemoved > 0) Log.Info($"{LogTag} removed {r.RecordsRemoved} old run history records");
+            foreach (var w in r.Warnings) Log.Warn($"{LogTag} {w}");
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"{LogTag} could not tidy the SpireParty folder: {e.Message}");
         }
     }
 }

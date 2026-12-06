@@ -10,12 +10,12 @@ public sealed record RosterOp(string Party, string Op, string Arg, string Charac
 
 /// <summary>
 /// Parses <c>--spireparty-roster=&lt;party&gt;,&lt;op&gt;,&lt;seat&gt;[,&lt;character&gt;]</c>, several separated by ';'.
-/// Ops: bench, restore, add (needs a character), reset (token), remove, backup (restore a backup: name or "latest").
+/// Ops: bench, restore, add (needs a character), remove, backup (restore a backup: name or "latest").
 /// Each edit goes through the roster editor, so it is backed up and refused with a reason exactly as in the menus.
 /// </summary>
 public static class RosterSwitch
 {
-    public static readonly string[] Ops = { "bench", "restore", "add", "reset", "remove", "backup" };
+    public static readonly string[] Ops = { "bench", "restore", "add", "remove", "backup" };
 
     public static IReadOnlyList<RosterOp> Parse(string text, out string? error)
     {

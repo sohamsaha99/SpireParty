@@ -16,14 +16,15 @@ using MegaCrit.Sts2.Core.Runs.Metrics;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Managers;
 using SpireParty.Core;
+using SpireParty.Net;
 using SpireParty.Platform;
 
 namespace SpireParty.GameAdapters;
 
 /// <summary>
-/// During a SpireParty session (host and clients), nothing reaches the player's profile:
-/// progress updates, the progress file, stats, metrics and daily scores are skipped, and run
-/// history goes to the party folder. When the session ends, progress is reloaded from disk so
+/// During a SpireParty session (host and clients), nothing but the finished run's history file reaches
+/// the player's profile: progress updates, the progress file, stats, metrics and daily scores are skipped,
+/// and run history goes to the party folder and to the game's Run History. When the session ends, progress is reloaded from disk so
 /// in-memory changes made during the party run can never be saved later. Hard rule 1.
 /// </summary>
 public sealed class ProfileGuardAdapter : GameAdapter
@@ -87,41 +88,52 @@ public sealed class ProfileGuardAdapter : GameAdapter
         return false;
     }
 
-    /// <summary>The party folder on the host; on a client, a folder of the same name under its own SpireParty data dir.</summary>
-    static string PartyDataDir(SessionContext session) =>
-        session.PartyDir ?? Path.Combine(PlatformInfo.SpirePartyDataDir, "parties", SeatRules.PartyFolderName(session.PartyName));
-
+    /// <summary>
+    /// The game's recording of the latest combat (a debug file the game bundles into bug reports; players never
+    /// see it). In a party it goes to one shared file, <c>user://mods/SpireParty/replays/latest.mcr</c>,
+    /// overwritten like the game's own, instead of the profile. Before 0.2.0 it went to a per-party folder, which
+    /// left a folder behind on every client for every party it joined.
+    /// </summary>
     static bool WriteReplayPrefix(RunManager __instance, bool stopRecording)
     {
-        if (SpirePartySession.Current is not { } session) return true;
+        if (SpirePartySession.Current == null) return true;
         try
         {
             // The game's writer splits the path on '/', so hand it forward slashes.
-            string path = Path.Combine(PartyDataDir(session), "replays", "latest.mcr")
+            string path = Path.Combine(PlatformInfo.SpirePartyDataDir, "replays", "latest.mcr")
                 .Replace(Path.DirectorySeparatorChar, '/');
             __instance.CombatReplayWriter?.WriteReplay(path, stopRecording);
         }
         catch (Exception e)
         {
-            Log.Warn($"{ModEntry.LogTag} could not write the combat replay to the party folder: {e.Message}");
+            Log.Warn($"{ModEntry.LogTag} could not write the combat replay: {e.Message}");
         }
         return false;
     }
 
+    /// <summary>
+    /// A finished party run goes to the game's own Run History like any co-op run (0.2.0): the game writes one new
+    /// file, <c>saves/history/&lt;StartTime&gt;.run</c>, in the profile it is using (the "modded" profile while
+    /// mods are on). That single new file is the one profile write a party run makes (CLAUDE.md hard rule 1). A
+    /// small record in SpireParty's own folder tells the Run History screen which player was this machine's and
+    /// the seat names (<see cref="RunHistoryAdapter"/>). On the host, party.json is marked finished.
+    /// </summary>
     static bool SaveRunHistoryPrefix(RunHistory history)
     {
         if (SpirePartySession.Current is not { } session) return true;
+        if (session.Role == SessionRole.Host) HostSession.Current?.MarkFinished();
         try
         {
-            string dir = Path.Combine(PartyDataDir(session), "history");
-            PartyRunSave.WriteHistory(dir, history);
-            Log.Info($"{ModEntry.LogTag} run history saved to the party folder ({dir})");
+            new PartyHistoryRecord(session.PartyName, session.PlayerId, SeatNames.All())
+                .Write(PlatformInfo.SpirePartyDataDir, history.StartTime);
         }
         catch (Exception e)
         {
-            Log.Error($"{ModEntry.LogTag} could not save party run history: {e}");
+            // Without the record the run still shows; the screen opens on the first player and shows IDs.
+            Log.Warn($"{ModEntry.LogTag} could not write the run history record: {e.Message}");
         }
-        return false;
+        Log.Info($"{ModEntry.LogTag} run history {history.StartTime}.run goes to the game's Run History");
+        return true;
     }
 
     /// <summary>Discards any progress changes made in memory during the party session.</summary>

@@ -34,6 +34,10 @@ public static class PartyMenu
     public static void OpenHost(NSubmenu submenu)
     {
         if (!Available() || StackOf(submenu) is not { } stack) return;
+
+        // A party whose run has ended moves to deleted/ (its run is in the game's Run History). A long list
+        // scrolls, so the new-party field stays visible.
+        ModEntry.TidyFolder();
         var store = new PartyStore(PlatformInfo.SpirePartyDataDir);
 
         var form = new Form("SpireParty Host");
@@ -43,7 +47,7 @@ public static class PartyMenu
         {
             form.AddText("Open a party:", 18);
             form.AddChoiceList(parties.Select(p => ($"{p}{(PartyRunSave.Exists(store.RunSavePath(p)) ? "   (run in progress)" : "")}",
-                (Action)(() => { form.Close(); RosterScreens.OpenParty(p, stack); }))));
+                (Action)(() => { form.Close(); RosterScreens.OpenParty(p, stack); }))), maxVisible: 6);
         }
         var name = form.AddField("Or create a new party:", placeholder: "e.g. thursday-crew");
         form.AddButtons(
@@ -123,7 +127,6 @@ public static class PartyMenu
             last == null ? "" : last.Port == config.GamePort ? last.Address : $"{last.Address}:{last.Port}", "100.x.y.z");
         seat = form.AddField("Seat ID:", last?.SeatId ?? "", "e.g. ravi");
         name = form.AddField("Your name (optional, shown to the party):", last?.Name ?? "", "e.g. Ravi");
-        var token = form.AddField("Token (leave empty the first time you join):", placeholder: "amber-otter-41");
 
         bool busy = false;
         form.AddButtons(
@@ -134,7 +137,7 @@ public static class PartyMenu
                 form.SetStatus("Connecting...");
                 try
                 {
-                    string? error = await ClientSession.StartAsync(address.Text, seat.Text, token.Text, stack, name.Text);
+                    string? error = await ClientSession.StartAsync(address.Text, seat.Text, stack, name.Text);
                     if (error == null) form.Close();
                     else form.SetStatus(error);
                 }

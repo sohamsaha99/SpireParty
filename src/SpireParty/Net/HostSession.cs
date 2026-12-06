@@ -47,14 +47,34 @@ public sealed class HostSession
     readonly string _folder;
     readonly PartyFile _party;
     readonly object _partyLock = new();
-    readonly FailedAttemptLimiter _limiter = new();
     readonly SerializableRun? _run;
     readonly HostIdentity _identity;
 
     public ControlServer Server { get; }
     public NetHostGameService NetService { get; }
     public string RunSavePath => _store.RunSavePath(_folder);
-    public string HistoryDir => _store.HistoryDir(_folder);
+    /// <summary>
+    /// The run has ended: sets <c>finished</c> in party.json, so the party moves to deleted/ at the next game start or
+    /// Host screen (<see cref="Core.Tidy"/>). Main thread, from the run-history save. Logs and returns on a failed write.
+    /// </summary>
+    public void MarkFinished()
+    {
+        lock (_partyLock)
+        {
+            if (_party.Finished) return;
+            _party.Finished = true;
+            try
+            {
+                _store.Save(_folder, _party);
+                Log.Info($"{ModEntry.LogTag} party \"{_folder}\" finished; it moves to deleted/ at the next start or Host screen");
+            }
+            catch (Exception e)
+            {
+                _party.Finished = false;
+                Log.Error($"{ModEntry.LogTag} could not mark party \"{_folder}\" finished: {e.Message}");
+            }
+        }
+    }
 
     HostSession(PartyStore store, string folder, PartyFile party, SerializableRun? run, HostIdentity identity,
         ControlServer server, NetHostGameService netService)
@@ -236,7 +256,7 @@ public sealed class HostSession
             bool open = _run == null;
             var runIds = _run?.Players.Select(p => p.NetId).ToList();
             var decision = HostHandshake.Decide(_identity, hello.SpirePartyVersion, hello.GameVersion, hello.GameCommit,
-                hello.SeatId, hello.Token, from.ToString(), _party, new LobbyState(open, PlayerCap, connected, runIds, _runInProgress), _limiter);
+                hello.SeatId, _party, new LobbyState(open, PlayerCap, connected, runIds, _runInProgress));
 
             if (decision is Deny deny) return new Refuse(deny.Code, deny.Reason);
             var admit = (Admit)decision;
@@ -247,17 +267,13 @@ public sealed class HostSession
             bool renamed = newName.Length > 0 && newName != oldName;
             if (renamed) admit.Seat.DisplayName = newName;
 
-            if (admit.NewToken != null || renamed)
+            if (admit.Created || renamed)
             {
                 try { _store.Save(_folder, _party); }
                 catch (Exception e)
                 {
                     if (admit.Created) _party.Seats.Remove(admit.Seat);
-                    else
-                    {
-                        if (admit.NewToken != null) admit.Seat.TokenHash = ""; // stays open
-                        admit.Seat.DisplayName = oldName;
-                    }
+                    else admit.Seat.DisplayName = oldName;
                     Log.Error($"{ModEntry.LogTag} could not save party.json: {e}");
                     return new Refuse("host_error", "The host could not save your seat. Try again.");
                 }
@@ -269,19 +285,11 @@ public sealed class HostSession
             SeatNames.Set(names);
             Server.Broadcast(new Roster(names));
 
-            if (admit.NewToken != null)
-            {
-                Log.Info(admit.Created
-                    ? $"{ModEntry.LogTag} new seat \"{admit.Seat.SeatId}\" = player {admit.Seat.PlayerId} from {from}"
-                    : $"{ModEntry.LogTag} open seat \"{admit.Seat.SeatId}\" (player {admit.Seat.PlayerId}) claimed with a new token from {from}");
-            }
-            else
-            {
-                Log.Info($"{ModEntry.LogTag} seat \"{admit.Seat.SeatId}\" (player {admit.Seat.PlayerId}) claimed from {from}");
-            }
+            if (admit.Created) Log.Info($"{ModEntry.LogTag} new seat \"{admit.Seat.SeatId}\" = player {admit.Seat.PlayerId} from {from}");
+            else Log.Info($"{ModEntry.LogTag} seat \"{admit.Seat.SeatId}\" (player {admit.Seat.PlayerId}) claimed from {from}");
             var unlocks = PartyUnlocks.Current;
             bool mirror = unlocks?.Mode == PartyUnlocks.MirrorHost;
-            return new Welcome(admit.Seat.PlayerId, admit.Seat.SeatId, _party.Name, admit.NewToken,
+            return new Welcome(admit.Seat.PlayerId, admit.Seat.SeatId, _party.Name,
                 unlocks?.Mode ?? PartyUnlocks.Everything, 2, names,
                 mirror ? PartyUnlocks.ToJson(unlocks!.Unlocks) : null,
                 mirror ? unlocks!.MaxStandardAscension : 0, mirror ? unlocks!.MaxBlitzAscension : 0,
@@ -323,7 +331,7 @@ public sealed class HostSession
             Popups.Message("Player disconnected",
                 $"\"{seat.SeatId}\" lost connection ({reason}).\n\n" +
                 "To continue together: open the pause menu, choose Save and Quit, then SpireParty Host and reopen this party. " +
-                $"\"{seat.SeatId}\" then joins again with the same seat ID and token. The current room starts over.");
+                $"\"{seat.SeatId}\" then joins again with the same seat ID. The current room starts over.");
         }
     }
 

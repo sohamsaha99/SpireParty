@@ -81,7 +81,7 @@ decompiled/                  decompiled game code — GITIGNORED, never committe
 
 ## Hard rules
 
-1. **Never touch the game's profile folders.** Nothing SpireParty does may read-modify-write files under the game's `steam/<SteamID>/...` profile tree (vanilla or `modded`). Party data lives only under `user://mods/SpireParty/`. During a party run, profile writes (progress, history, stats, achievements, leaderboard) are redirected or skipped.
+1. **Never touch the game's profile folders.** Nothing SpireParty does may read-modify-write files under the game's `steam/<SteamID>/...` profile tree (vanilla or `modded`). Party data lives only under `user://mods/SpireParty/`. During a party run, profile writes (progress, stats, achievements, leaderboard) are skipped. **One exception (user, 2026-12-06):** when a party run ends, the game's own `SaveRunHistory` writes one new `saves/history/<StartTime>.run` file in the profile it is using, so the run shows in Run History. Nothing else, and never an edit of an existing file.
 2. **Never commit decompiled game code or game assets.** Decompile into `decompiled/` (gitignored). In docs, cite class and method names, and at most a few short lines.
 3. **Licenses.** Code may be copied only from:
    - RemoveMultiplayerPlayerLimit (CC0/MIT): credit anyway.
@@ -102,6 +102,6 @@ decompiled/                  decompiled game code — GITIGNORED, never committe
 - Follow the milestones in `docs/DESIGN.md` in order. M0 → M1 needs only M0's Windows gate. M2 waits for the Fedora checkpoint. From M2 on, do not start a milestone until the previous gate has passed on both OSes.
 - When you learn something about game internals, write it in `docs/findings.md` with the game build it applies to.
 - When an assumption in the design's open-questions table is wrong, use its fallback and record that in `docs/findings.md`.
-- Unit-test pure logic (settings parsing, roster edits on in-memory models, catch-up rules, AFK state machine, token hashing). Game-dependent behavior is verified manually with a checklist in the PR or commit message.
+- Unit-test pure logic (settings parsing, roster edits on in-memory models, catch-up rules, AFK state machine, history records). Game-dependent behavior is verified manually with a checklist in the PR or commit message.
 - Prefer small, reviewable commits. Before a gate test, write the exact manual test steps for the user.
 - Ask the user before: adding a third-party library, changing a default in the design, or copying code from any project.

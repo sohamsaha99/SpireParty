@@ -21,7 +21,7 @@ public class RosterEditTests
         var p = new PartyFile { Name = "test" };
         p.Seats.Add(new Seat { SeatId = PartyStore.HostSeatId, PlayerId = SeatRules.HostPlayerId, DisplayName = "Host" });
         foreach (var (seat, id) in guests)
-            p.Seats.Add(new Seat { SeatId = seat, PlayerId = id, DisplayName = seat, TokenHash = "sha256$x$y" });
+            p.Seats.Add(new Seat { SeatId = seat, PlayerId = id, DisplayName = seat });
         p.NextPlayerId = guests.Select(g => g.Id).DefaultIfEmpty(SeatRules.FirstGuestPlayerId - 1).Max() + 1;
         return p;
     }
@@ -231,7 +231,7 @@ public class RosterEditTests
     // ---- remove
 
     [Fact]
-    public void Remove_ActivePlayer_LeavesRunAndClearsToken()
+    public void Remove_ActivePlayer_LeavesRun()
     {
         var run = Load("three-player.save");
         var party = ThreeParty();
@@ -241,7 +241,6 @@ public class RosterEditTests
         Assert.Equal(new[] { 1UL, Tester }, Ids(run));
         var seat = party.Seats.Single(s => s.SeatId == "newbie");
         Assert.Equal(SeatState.Empty, seat.State);
-        Assert.Equal("", seat.TokenHash);
     }
 
     [Fact]

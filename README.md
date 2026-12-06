@@ -14,6 +14,7 @@ A co-op mod for **Slay the Spire 2** that lets up to **8 friends** play one run 
 - [Host a party](#host-a-party)
 - [Join a party](#join-a-party)
 - [During a run](#during-a-run)
+- [Run history](#run-history)
 - [Where your data lives](#where-your-data-lives)
 - [Settings files](#settings-files)
 - [Update or uninstall](#update-or-uninstall)
@@ -26,15 +27,16 @@ A co-op mod for **Slay the Spire 2** that lets up to **8 friends** play one run 
 
 - **Up to 8 players** in one co-op run, up from the game's 4. The campfire, shop and treasure screens are laid out for larger parties.
 - **Direct connect over a mesh VPN.** Friends join by the host's Tailscale or NordVPN Meshnet address. No Steam lobby, no port forwarding.
-- **Seats, not Steam accounts.** Each player has a *seat* in the party: a short seat ID (like `ravi`) and a secret token. Any copy of the game, on any Steam account, can play a seat.
-- **Leave and join mid-run.** Between encounters, the host can **bench** a player (their deck, relics, gold and HP are kept aside), **restore** them later, **add** a new player, **remove** a seat, **rename** a player or **reset** a lost token.
+- **Seats, not Steam accounts.** Each player has a *seat* in the party: a short seat ID (like `ravi`). Any copy of the game, on any Steam account, can play a seat.
+- **Leave and join mid-run.** Between encounters, the host can **bench** a player (their deck, relics, gold and HP are kept aside), **restore** them later, **add** a new player, **remove** a seat or **rename** a player.
 - **Catch-up for new players.** A player added mid-run starts with their character's starter deck and relic. Their gold is raised to the party's highest and their max HP is set to the party's lowest; both rules can be changed.
 - **Backups before every roster edit**, with a Backups screen to restore any of them. A roster edit that cannot be proven safe is refused with a reason.
-- **Your profile stays clean.** Party runs are saved in SpireParty's own folder. They never change your normal saves, progress, unlocks, statistics, achievements or leaderboards.
+- **Your profile stays clean.** Party runs in progress are saved in SpireParty's own folder. They never change your normal saves, progress, unlocks, statistics, achievements or leaderboards.
+- **Finished runs in Run History.** When a party run ends, it shows up in the game's Compendium → Run History for every player, like a normal co-op run, with seat names.
 - **Game modes:** Standard (every ascension level), Custom, Daily, and Blitz and Dread where your game version has them.
 - **Party settings:** an optional turn timer in combat (30 to 90 seconds) that ends a slow player's turn, AFK auto-pass for a player who keeps timing out, an enemy health multiplier, and a max player count.
 - **Party chat.** Press T to send a message to everyone, in the lobby, on the map or in combat. Messages show for 10 seconds and are never saved.
-- **Clear errors.** A version mismatch, wrong token or full party is refused with a readable reason instead of a generic failure.
+- **Clear errors.** A version mismatch, a seat already in use or a full party is refused with a readable reason instead of a generic failure.
 - **Normal play is untouched.** Outside a SpireParty session the game, including its normal Steam co-op, behaves as usual.
 
 ## What you need
@@ -48,8 +50,8 @@ A co-op mod for **Slay the Spire 2** that lets up to **8 friends** play one run 
 
 | | |
 | --- | --- |
-| SpireParty | v0.1.0 |
-| Game | Slay the Spire 2 v0.113.1, Steam `public-beta` branch (Steam build 26660232) |
+| SpireParty | v0.2.0 |
+| Game | Slay the Spire 2 v0.114.0, Steam `public-beta` branch (Steam build 26909018) |
 | Windows | Tested: Windows 11 |
 | Linux | Tested: Fedora 44, native Linux build of the game |
 | macOS | **Not tested.** The mod is plain .NET code and should load, but nobody has tried it yet. Reports welcome. |
@@ -114,7 +116,7 @@ From Terminal, with the zip in Downloads (change the version number to match you
 ```sh
 GAME="$HOME/Library/Application Support/Steam/steamapps/common/Slay the Spire 2"
 mkdir -p "$GAME/SlayTheSpire2.app/Contents/MacOS/mods"
-unzip -o ~/Downloads/SpireParty-0.1.0.zip -d "$GAME/SlayTheSpire2.app/Contents/MacOS/mods"
+unzip -o ~/Downloads/SpireParty-0.2.0.zip -d "$GAME/SlayTheSpire2.app/Contents/MacOS/mods"
 ```
 
 If the app bundle has a different name on your machine, use the `.app` you see in the install folder. The game looks for `mods` in the folder that holds its executable.
@@ -138,7 +140,7 @@ From a terminal, with the zip in Downloads (change the path and version to match
 ```sh
 GAME="$HOME/.local/share/Steam/steamapps/common/Slay the Spire 2"
 mkdir -p "$GAME/mods"
-unzip -o ~/Downloads/SpireParty-0.1.0.zip -d "$GAME/mods"
+unzip -o ~/Downloads/SpireParty-0.2.0.zip -d "$GAME/mods"
 ```
 
 If you play the Windows build through Proton instead, the steps are the same: put `mods/SpireParty/` in the install folder that **Browse local files** opens.
@@ -192,7 +194,9 @@ A **party** is one run with one group of friends. You can have several parties s
    - the **seat ID** each of them should use (or let them pick their own).
 5. When everyone is in and has picked a character, start the run as usual.
 
-To continue a party later, open **SpireParty Host** and pick it from the list. Players rejoin with their seat ID and token.
+To continue a party later, open **SpireParty Host** and pick it from the list. Players rejoin with their seat ID.
+
+When a party's run ends (win, loss or abandon), the run goes to the game's own **Run History** for every player, like any co-op run (see [Run history](#run-history)), and the party is moved to the `deleted` folder the next time the game starts or the Host screen opens, as if you had pressed **Delete**. A long list scrolls.
 
 From the party screen you can also open **Roster**, **Settings**, **Backups**, and **Delete** the party. Delete moves the party to a `deleted` folder; the 10 most recent deleted parties are kept and can be brought back by hand.
 
@@ -203,12 +207,11 @@ From the party screen you can also open **Roster**, **Settings**, **Backups**, a
    - **Host address:** the host's Tailscale or Meshnet IP or name. Add `:port` only if the host changed the port.
    - **Seat ID:** your seat (letters, digits and dashes), for example `ravi`.
    - **Your name** (optional): shown to the party.
-   - **Token:** leave it **empty the first time** you join.
 3. Press **Join**.
 
-**The first time you join, SpireParty shows your token once** (for example `amber-otter-41`). **Write it down.** You need it to rejoin the party later, and SpireParty does not store it for you. If you lose it, the host can reset your seat's token (Roster → your seat → **Reset token**); then join again with an empty token and you get a new one.
+Use the same seat ID every time you join that party. Anyone with the seat ID can take a seat that is not connected, so keep the VPN for friends only.
 
-The Join screen remembers recent hosts (but not tokens). **Forget** removes an entry from that list.
+The Join screen remembers recent hosts. **Forget** removes an entry from that list.
 
 ## During a run
 
@@ -228,9 +231,9 @@ Roster changes happen between encounters:
 2. The host makes changes:
    - **Bench:** take a player out of the run. Their character is kept and can be restored later with the same deck, relics, gold and HP.
    - **Restore:** bring a benched player back.
-   - **Add seat:** add a new player, with a character. They join with catch-up gold and max HP. A new seat is "open" until someone joins with that seat ID and gets its token.
+   - **Add seat:** add a new player, with a character. They join with catch-up gold and max HP.
    - **Remove:** delete a seat from the run for good.
-   - **Rename** or **Reset token.**
+   - **Rename.**
 3. The host presses **Continue**, and players join again. The current room starts over with the new roster.
 
 Notes:
@@ -264,6 +267,13 @@ While you type, your keys go to the chat, not to the game's hotkeys. Tab still o
 | Turn timer | Off | Off, 30, 45, 60, 90 seconds |
 | AFK after this many timed-out turns in a row | 2 | 1 to 5 |
 
+## Run history
+
+When a party run ends (win, loss or abandon), each player's game adds it to its own **Compendium → Run History**, like any co-op run. It opens on your own character and shows seat names.
+
+- This is the only thing SpireParty writes into your game profile: one run history file per finished run. Progress, unlocks, statistics, achievements and leaderboards are still never touched.
+- While mods are on, the game uses a separate "modded" profile, so party runs show in Run History when you start the game with mods (**Play Modded**), not in an unmodded session.
+
 ## Where your data lives
 
 SpireParty keeps everything in its own folder inside the game's user data folder:
@@ -283,8 +293,9 @@ parties/<party>/
   run.save                  the run in progress
   benched/                  benched players
   backups/                  a backup before every roster edit
-  history/                  finished runs of this party
-deleted/                    deleted parties (newest 10 kept)
+history/                    which player was you in each finished party run, and the seat names (for Run History; newest 100 kept)
+replays/latest.mcr          the game's debug recording of the latest party combat (overwritten each combat)
+deleted/                    deleted and finished parties (newest 10 kept)
 ```
 
 A party is not tied to anyone's Steam account. To let a friend host your party instead, copy its folder from `parties/` to the same place on their computer. Party saves are not synced by Steam Cloud, so keep your own copy if they matter to you.
@@ -325,8 +336,6 @@ Both files are plain JSON and can be edited by hand while the game is closed. Mi
 - Check the host's firewall (see [Firewall](#firewall)).
 - With NordVPN Meshnet, check that the host allows incoming traffic from that friend.
 
-**Wrong or lost token.** Ask the host to reset your seat's token, then join with an empty token. After several wrong tokens, the host makes you wait a minute before trying again.
-
 **Everything is slow while one player's window is minimized or hidden.** The game runs slowly in a hidden window, and the whole party waits for that player. Keep the game window visible.
 
 **Logs.** The game's log is in the `logs` folder of the game's user data folder (Windows: `%APPDATA%\SlayTheSpire2\logs\`; Linux: `~/.local/share/SlayTheSpire2/logs/`). SpireParty's lines start with `[SpireParty]`. Please attach the log when you report a problem.
@@ -339,7 +348,6 @@ Both files are plain JSON and can be edited by hand while the game is closed. Mi
 - Players can only join or leave between encounters (through Edit roster), not in the middle of a combat or event.
 - Outside combat there is no timeout: the party waits for everyone, and the host benches a player who is gone.
 - Party runs don't give achievements, don't submit Daily scores, and don't advance your profile's progress or unlocks.
-- Finished party runs are saved in the party's `history/` folder but don't appear in the game's Run History screen.
 - macOS is untested.
 
 ## Build from source

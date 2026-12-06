@@ -10,7 +10,6 @@ namespace SpireParty.Dev;
 ///   --spireparty-idle             with --spireparty-autopilot: in combat do nothing (the turn timer has to end the turn)
 ///   --spireparty-shots=&lt;dir&gt;      save a PNG of the game's viewport whenever the screen changes
 ///   --spireparty-expect=N         with --spireparty-autopilot on the host: ready only once N players are in the lobby (default 2)
-///   --spireparty-tokenfile=&lt;path&gt;  a test seat stores its new token here (no popup) and joins with it next time
 ///   --spireparty-test-enemyhp=x   enemy HP factor for test runs (same value on every process; tools/party-test.ps1 -EnemyHp)
 ///   --spireparty-modifiers=a,b    with --spireparty-autopilot on a Custom party's host: tick these modifiers in the lobby
 ///   --spireparty-saveafter=N      with --spireparty-autopilot on the host: Save and Quit after N rooms of this process
@@ -33,34 +32,6 @@ public static class DevSwitches
     /// <summary>--spireparty-expect=N: an autopilot host readies only once N players are in the lobby.</summary>
     public static int ExpectPlayers =>
         CommandLineHelper.TryGetValue("spireparty-expect", out string? n) && int.TryParse(n, out int v) ? v : 2;
-
-    /// <summary>--spireparty-tokenfile=&lt;path&gt;: test seats keep their token in this file instead of a popup.</summary>
-    public static string? TokenFile =>
-        CommandLineHelper.TryGetValue("spireparty-tokenfile", out string? p) && !string.IsNullOrWhiteSpace(p) ? p : null;
-
-    /// <summary>Writes a new seat token to the test token file; false (show the popup) without the switch.</summary>
-    public static bool SaveTestToken(string seatId, string token)
-    {
-        if (TokenFile is not { } path) return false;
-        try
-        {
-            System.IO.File.WriteAllText(path, token);
-            MegaCrit.Sts2.Core.Logging.Log.Info($"{ModEntry.LogTag} test token for seat \"{seatId}\" saved to the token file");
-            return true;
-        }
-        catch (System.Exception e)
-        {
-            MegaCrit.Sts2.Core.Logging.Log.Warn($"{ModEntry.LogTag} cannot write token file: {e.Message}");
-            return false;
-        }
-    }
-
-    /// <summary>The saved test token, or "" when there is none.</summary>
-    public static string ReadTestToken()
-    {
-        try { return TokenFile is { } p && System.IO.File.Exists(p) ? System.IO.File.ReadAllText(p).Trim() : ""; }
-        catch { return ""; }
-    }
 
     /// <summary>--spireparty-killturn=N: an autopilot host runs the console's "kill all" from turn N of a fight.</summary>
     public static int? KillTurn =>

@@ -78,7 +78,7 @@ public static class RosterScreens
                 ? $"{PartyModes.Label(party.Mode)} mode. No run yet. Continue opens the lobby, where players join and pick characters."
                 : $"{PartyModes.Label(party.Mode)} run in progress: act {run.CurrentActIndex + 1}, floor {run.MapPointHistory.Sum(a => a.Count)}, " +
                   $"{run.Players.Count} players{(run.Modifiers.Count > 0 ? $", modifiers: {string.Join(", ", run.Modifiers.Select(m => m.Id?.Entry))}" : "")}. " +
-                  "Continue opens the lobby; players rejoin with their seat ID and token.";
+                  "Continue opens the lobby; players rejoin with their seat ID.";
         }
         catch (System.IO.InvalidDataException e)
         {
@@ -174,18 +174,16 @@ public static class RosterScreens
         bool hasRun = editor.HasRun;
         form.AddText(hasRun
             ? "Edits apply to the saved run. Each one is backed up first; the Backups screen can undo it."
-            : "No run yet: you can rename seats, reset tokens and remove seats. Bench, restore and add need a run.", 18);
+            : "No run yet: you can rename and remove seats. Bench, restore and add need a run.", 18);
 
         foreach (var s in seats.Where(s => s.Status != "removed"))
         {
             string stats = s.Hp is { } hp ? $" · HP {hp}/{s.MaxHp} · {s.Gold} gold" : "";
             string ch = CharacterName(s.Character);
-            string text = $"{s.Name} ({s.SeatId}) · {s.Status}{(s.Open ? " · open" : "")}{(ch.Length > 0 ? " · " + ch : "")}{stats}";
+            string text = $"{s.Name} ({s.SeatId}) · {s.Status}{(ch.Length > 0 ? " · " + ch : "")}{stats}";
 
             var seatId = s.SeatId;
             var rename = ("Rename", (Action)(() => { form.Close(); OpenRename(folder, stack, seatId, s.Name); }));
-            var reset = ("Reset token", (Action)(() => Do(() => editor.ResetToken(seatId),
-                $"Seat \"{seatId}\" is open: the next player to join as \"{seatId}\" gets a new token.")));
             var remove = ("Remove", (Action)(() => Form.Confirm("Remove seat",
                 $"Remove \"{s.Name}\" ({seatId}) from the party{(hasRun ? " and the run" : "")} for good? " +
                 "Their deck, relics, HP and gold are kept only in backups. The seat ID cannot be used again.",
@@ -198,21 +196,20 @@ public static class RosterScreens
                     break;
                 case "active":
                     form.AddRow(text, ("Bench", () => Do(() => editor.Bench(seatId),
-                        $"Benched \"{seatId}\". Their state is kept; Restore puts them back as they were.")), reset, rename, remove);
+                        $"Benched \"{seatId}\". Their state is kept; Restore puts them back as they were.")), rename, remove);
                     break;
                 case "not in run":
-                    form.AddRow(text, ("Add to run", () => { form.Close(); OpenAdd(folder, stack, seatId, s.Name); }), reset, rename, remove);
+                    form.AddRow(text, ("Add to run", () => { form.Close(); OpenAdd(folder, stack, seatId, s.Name); }), rename, remove);
                     break;
                 case "benched":
                     form.AddRow(text, ("Restore", () => Do(() => editor.Restore(seatId),
-                        $"Restored \"{seatId}\" with the same deck, relics, HP and gold.")), reset, rename, remove);
+                        $"Restored \"{seatId}\" with the same deck, relics, HP and gold.")), rename, remove);
                     break;
             }
         }
 
         var removed = seats.Where(s => s.Status == "removed").Select(s => s.SeatId).ToList();
         if (removed.Count > 0) form.AddText($"Removed: {string.Join(", ", removed)}", 16);
-        form.AddText("\"Open\" seats have no token yet: the next player to join with that seat ID claims the seat and is shown a new token.", 16);
 
         form.AddButtons(
             ("Add seat", () => { form.Close(); OpenAdd(folder, stack, "", ""); }),
@@ -275,7 +272,7 @@ public static class RosterScreens
                 form.Close();
                 OpenRoster(folder, stack,
                     $"Added \"{added?.Name ?? id}\" as {model.Title.GetFormattedText()}: {added?.Gold} gold, {added?.MaxHp} max HP. " +
-                    $"The seat is open: they join with seat ID \"{id}\" and an empty token.");
+                    $"They join with seat ID \"{id}\".");
             }),
             ("Cancel", () => { form.Close(); OpenRoster(folder, stack); }));
         form.Show();

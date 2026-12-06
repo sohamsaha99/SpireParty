@@ -58,7 +58,7 @@ Every friend runs their own game; all of them meet in one game session that the 
 flowchart LR
   NF["Friend<br/>own copy + SpireParty<br/>joins by host mesh IP"]
   subgraph HOST["Host PC"]
-    HG["Host game + SpireParty<br/>owns the run, lobby and roster editor<br/>handshake and seat tokens"]
+    HG["Host game + SpireParty<br/>owns the run, lobby and roster editor<br/>handshake and seat IDs"]
     PS[("Party store<br/>party.json, run.save<br/>benched, backups")]
   end
   NF -- "ENet UDP 33771 + TCP 33771 handshake (mesh VPN)" --> HG
@@ -78,7 +78,7 @@ The game already contains this transport. Existing LAN mods [reuse the vanilla E
 - *SpireParty Host*: pick or create a party save, then open the lobby.
 - *SpireParty Join*: enter host address and seat ID; remembers recent hosts.
 
-**Handshake.** Before the game's own lobby join, the client sends a SpireParty hello message: mod version, game build ID, seat ID and seat token. The host refuses with a readable reason on any mismatch ("host runs SpireParty 0.4.1, you run 0.4.0"), instead of the game's generic validation failure.
+**Handshake.** Before the game's own lobby join, the client sends a SpireParty hello message: mod version, game build ID, seat ID and (optional) display name. The host refuses with a readable reason on any mismatch ("host runs SpireParty 0.4.1, you run 0.4.0"), instead of the game's generic validation failure.
 
 **Disconnects.** In v1 a dropped player rejoins by connecting again with the same seat ID; the host keeps that seat reserved. Letting the host temporarily play for a disconnected player, as DirectConnectIP's [offline takeover](https://github.com/TasteSteak/sts2-DirectConnectIP-Mods/blob/master/README.md) does, is a stretch goal.
 
@@ -98,15 +98,14 @@ In vanilla multiplayer the save keys each player by a numeric ID that comes from
 | --- | --- | --- |
 | Seat ID | `ravi` | Chosen by any party member at first join; unique in the party |
 | Player ID | `7000003` | Assigned by host once, never reused in this party; this is what the save stores |
-| Token | `amber-otter-41` | Shown once to the seat's owner; required to claim the seat again |
 | Display name | Ravi | Shown in game UI instead of player IDs; set by the player when joining, or renamed by the host |
 | Kind | native | Always native; the `browser` value is kept in the file format for the deferred browser seats |
 | State | active, benched, empty | Benched seats keep their run state aside (see Join and leave) |
 | Character | Ironclad | Fixed once the seat joins the run |
 
-**Claiming a seat.** The joining client sends seat ID and token in the handshake. The host answers with the seat's player ID, and the client adopts it as its local player ID before the game's lobby join runs. A new seat ID with no token creates a seat, only while the host has the lobby open for new players.
+**Claiming a seat.** The joining client sends its seat ID in the handshake. The host answers with the seat's player ID, and the client adopts it as its local player ID before the game's lobby join runs. A new seat ID creates a seat, only while the host has the lobby open for new players. A seat cannot be claimed while it is connected.
 
-**Lost tokens.** The host can reset a seat's token from the roster screen. That makes the seat open: the next player to join with its seat ID gets a new token (see Join and leave → Open seats).
+**No seat tokens (0.2.0, user 2026-12-06).** Up to 0.1.0 each seat also had a secret token, shown once and needed to claim the seat again. Nobody kept theirs, and the party is friends on a private mesh VPN, so tokens were dropped: the seat ID alone claims a seat. Old `party.json` files still load; their `tokenHash` values are ignored and dropped on the next save.
 
 ## Turn timer and AFK protection
 
@@ -176,14 +175,17 @@ mods/SpireParty/parties/thursday-crew/
   run.save     the run, written by the game's own serializer
   benched/     state of benched seats
   backups/     copy taken before every roster edit
-  history/     records of this party's finished runs
 ```
 
 **Deleting a party** (party screen → Delete, after a confirmation) moves its whole folder to `mods/SpireParty/deleted/<party>-<yyyyMMdd-HHmmss>/`. Only the newest `deletedPartiesKept` (default 10) are kept; each delete removes older ones for good. A deleted party can be brought back by moving its folder into `parties/` by hand. The Join form's recent list has a Forget button per entry; it edits only `config.json`.
 
 **Not tied to Steam.** The party belongs to whoever holds the folder: copy it to a friend's PC and they can host the same run. Because it sits outside the game's profile folders, do not count on Steam Cloud to sync it; SpireParty's own backups are the safety net.
 
-**Progression stays out too.** Ending a run writes more than the run save: run history, statistics, ascension progress and unlocks. During a party run, SpireParty sends run history to the party's `history/` folder and skips every write to the profile's progress, achievements and daily leaderboard. Party runs never advance or alter your normal progress.
+**Progression stays out too.** Ending a run writes more than the run save: run history, statistics, ascension progress and unlocks. During a party run, SpireParty skips every write to the profile's progress, statistics, achievements and daily leaderboard. Party runs never advance or alter your normal progress.
+
+**Finished runs in Run History (0.2.0, user 2026-12-06).** Run history is the one exception. When a party run ends, each player's game lets the game's own `SaveRunHistory` write its usual new file, `saves/history/<StartTime>.run`, in the profile in use (the `modded` profile while mods are on), so the run shows in Compendium → Run History like any co-op run. The file name is the run's start time, not tied to a Steam account. Run History picks "you" by the platform's player ID and names players through the platform, so SpireParty writes a small record, `user://mods/SpireParty/history/<StartTime>.json` (local player ID and seat names), and while that run is on screen selects your player and shows seat names (`RunHistoryAdapter`). No existing profile file is read or changed. Before 0.2.0 the run was copied to the party's `history/` folder instead; that copy is gone (user, 2026-12-06). The game's debug recording of the latest combat (`replays/latest.mcr`) goes to one shared `user://mods/SpireParty/replays/latest.mcr`, not the profile.
+
+**Finished parties are put away (user, 2026-12-06).** When the run ends, the host sets `"finished": true` in `party.json`. A finished party moves to `deleted/` at game start and when the Host screen opens, exactly as Delete does, so only the newest `deletedPartiesKept` (default 10) stay. The run lives on in Run History. Run History records in `user://mods/SpireParty/history/` are capped at the newest 100 (the game's own cloud limit for history files); an older run still shows, on the first player and without seat names. Parties from before 0.2.0 count as finished with a `.run` in their `history/` and no `run.save`, and a client's leftover `parties/<party>/` folder (no `party.json`) is put away too. An unreadable `party.json` counts as not finished. The Host list scrolls past 6 entries.
 
 **Unlocks for party runs.** Some modes are gated by profile progress: [Blitz opens after one finished Ascension run, Dread after Ascension 10 on every character](https://apollotrail.com/blog/slay-the-spire-2-blitz-dread-modes-explained). Party runs do not touch the profile, so each party picks an unlock setting when it is created:
 
@@ -259,13 +261,13 @@ Vanilla forbids this outright: [a replacement player cannot be added midway, and
 
 1. The host picks *Edit roster* from the pause menu, or Save and Quit and then SpireParty Host → the party → Roster. The game never saves mid-combat; it saves at room entry and after each combat, so every save is between encounters. A reload restarts the current room, and a new or restored player simply starts it with the others.
 2. SpireParty opens the roster editor for that party.
-3. The host applies any of: bench a seat, restore a benched seat, add a new seat, remove a seat permanently, reset a token, rename a seat. Each edit is backed up first (`backups/<time>/`), and the Backups screen can restore any backup, itself undoably.
+3. The host applies any of: bench a seat, restore a benched seat, add a new seat, remove a seat permanently, rename a seat. Each edit is backed up first (`backups/<time>/`), and the Backups screen can restore any backup, itself undoably.
 4. SpireParty edits the save with the game's own serializer and builds new players with the game's own player creation code (findings → M2).
 5. The host reopens the lobby. Seats rejoin by seat ID; the run continues from where it was saved.
 
 **Bench and restore (leave).** Benching moves that player's serialized state into `benched/<seat>.json` and removes them from the run. Restoring puts it back unchanged, so a friend who skips a session returns with the same deck, relics, HP and gold. Removing deletes it. Players are only ever appended to the run, never reordered, and a restored or added player gets an empty history entry for every floor they missed.
 
-**Open seats.** A seat added in the editor, or one whose token the host reset, has no token yet. The next player to join with that seat ID claims it and is shown a new token, as at a first join (M2 decision D1).
+**Seats added in the editor.** The next player to join with that seat ID takes the seat (M2 decision D1; with tokens gone in 0.2.0, every seat works this way).
 
 **Add (join).** The new seat picks a character (from those the party's unlock setting allows) and starts with that character's starter deck and relic, plus a simple catch-up rule: its gold is raised to the highest gold in the party, so it can shop for its own deck at the next merchant, and its max HP to the lowest max HP in the party. Both are switches in `party.json` (`catchUp.gold`, `catchUp.maxHp`), and `catchUp.cardRewards` (default 0) can grant extra card reward picks if new players turn out too weak.
 
@@ -305,13 +307,12 @@ Code from projects without a confirmed license is studied, not copied; SpirePart
 
 ## Security
 
-The mesh VPN is the outer wall and seat tokens are the inner one: only party members can reach the host, and only a token holder can play a given seat.
+The mesh VPN is the wall: only party members can reach the host. Inside the party, seats are claimed by seat ID alone (0.2.0); a seat that is connected cannot be taken.
 
-CouchCoop warns that on its LAN setup [anyone who can reach the join address can open the client and send game controls](https://github.com/tfoxy/sts2-couch-coop). SpireParty closes that gap in three layers.
+CouchCoop warns that on its LAN setup [anyone who can reach the join address can open the client and send game controls](https://github.com/tfoxy/sts2-couch-coop). SpireParty closes that gap in two layers.
 
 1. **Reachability.** The SpireParty handshake (TCP 33771) listens only on the mesh-VPN interface and loopback, and drops connections from source addresses outside the mesh range (100.64.0.0/10, used by both Tailscale and NordVPN Meshnet). The game's own ENet port (UDP 33771) cannot be joined without passing that handshake first. An OS firewall rule scoped to that adapter backs this up (see Cross-platform design). In Tailscale, an access rule lets friends reach only port 33771 on the host, nothing else on it; NordVPN Meshnet's per-device permissions should be set the same way.
-2. **Seat tokens.** Every claim needs the seat's token. Tokens are random, stored hashed in `party.json`, and failed attempts are rate-limited per address.
-3. **Narrow surface.** SpireParty opens no other ports and serves no files.
+2. **Narrow surface.** SpireParty opens no other ports and serves no files.
 
 **Transport encryption.** Mesh traffic is already encrypted end to end.
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -82,14 +83,6 @@ public sealed class Form
         _box.AddChild(label);
     }
 
-    /// <summary>A text the player can select and copy (e.g. a token).</summary>
-    public void AddCopyableText(string text)
-    {
-        var field = new LineEdit { Text = text, Editable = false, SelectAllOnFocus = true };
-        field.AddThemeFontSizeOverride("font_size", 26);
-        _box.AddChild(field);
-    }
-
     public LineEdit AddField(string label, string value = "", string placeholder = "", bool secret = false)
     {
         AddText(label, 18);
@@ -113,15 +106,34 @@ public sealed class Form
         _box.AddChild(row);
     }
 
-    /// <summary>A vertical list of buttons (e.g. existing parties, recent hosts).</summary>
-    public void AddChoiceList(IEnumerable<(string Text, Action OnPressed)> choices)
+    /// <summary>
+    /// A vertical list of buttons (e.g. existing parties, recent hosts). With <paramref name="maxVisible"/>, a
+    /// longer list scrolls inside a box that tall, so the fields below it stay on screen.
+    /// </summary>
+    public void AddChoiceList(IEnumerable<(string Text, Action OnPressed)> choices, int maxVisible = 0)
     {
-        foreach (var (text, onPressed) in choices)
+        const int rowHeight = 40, gap = 6;
+        var list = choices.ToList();
+        Container parent = _box;
+        if (maxVisible > 0 && list.Count > maxVisible)
         {
-            var button = new Button { Text = text, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0, 40) };
+            var scroll = new ScrollContainer
+            {
+                CustomMinimumSize = new Vector2(0, maxVisible * (rowHeight + gap)),
+                HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            };
+            var inner = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            inner.AddThemeConstantOverride("separation", gap);
+            scroll.AddChild(inner);
+            _box.AddChild(scroll);
+            parent = inner;
+        }
+        foreach (var (text, onPressed) in list)
+        {
+            var button = new Button { Text = text, Alignment = HorizontalAlignment.Left, CustomMinimumSize = new Vector2(0, rowHeight) };
             button.AddThemeFontSizeOverride("font_size", 20);
             button.Pressed += onPressed;
-            _box.AddChild(button);
+            parent.AddChild(button);
         }
     }
 

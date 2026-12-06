@@ -40,7 +40,7 @@ public class PartySettingsTests
     [Fact]
     public void Welcome_CarriesTimerAndAfk_MissingKeysGiveDefaults()
     {
-        var w = new Welcome(7000002, "ravi", "gate", null, "everything", 2, TurnTimerSeconds: 45, AfkStrikes: 3);
+        var w = new Welcome(7000002, "ravi", "gate", "everything", 2, TurnTimerSeconds: 45, AfkStrikes: 3);
         var back = Assert.IsType<Welcome>(ControlCodec.Decode(ControlCodec.Encode(w).AsSpan(4)));
         Assert.Equal((45, 3), (back.TurnTimerSeconds, back.AfkStrikes));
 
@@ -54,7 +54,7 @@ public class PartySettingsTests
     {
         Assert.True(Assert.IsType<TimerPause>(ControlCodec.Decode(ControlCodec.Encode(new TimerPause(true)).AsSpan(4))).Paused);
         Assert.False(Assert.IsType<TimerPause>(ControlCodec.Decode(ControlCodec.Encode(new TimerPause(false)).AsSpan(4))).Paused);
-        var w = new Welcome(7000002, "ravi", "gate", null, "everything", 2, TimerPaused: true);
+        var w = new Welcome(7000002, "ravi", "gate", "everything", 2, TimerPaused: true);
         Assert.True(Assert.IsType<Welcome>(ControlCodec.Decode(ControlCodec.Encode(w).AsSpan(4))).TimerPaused);
     }
 }

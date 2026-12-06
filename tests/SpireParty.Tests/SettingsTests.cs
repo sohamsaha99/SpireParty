@@ -134,7 +134,7 @@ public class SettingsTests
         var p = PartyFile.Parse(null, out _);
         p.Name = "Thursday Crew";
         p.Seats.Add(new Seat { SeatId = "host", PlayerId = 1, DisplayName = "Host" });
-        p.Seats.Add(new Seat { SeatId = "ravi", PlayerId = SeatRules.AllocatePlayerId(p), TokenHash = "sha256$a$b", Kind = SeatKind.Browser });
+        p.Seats.Add(new Seat { SeatId = "ravi", PlayerId = SeatRules.AllocatePlayerId(p), Kind = SeatKind.Browser });
 
         var again = PartyFile.Parse(p.ToJson(), out var warnings);
         Assert.Empty(warnings);

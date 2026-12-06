@@ -72,14 +72,12 @@ public static class RosterEdit
         {
             if (Consistency(run, party) is { } bad) return RosterResult.Refuse(bad);
             seat.State = SeatState.Empty;
-            seat.TokenHash = "";
             return RosterResult.Done(deleteBenched: true);
         }
 
         if (CheckLeave(run, party, seatId, "remove", out seat, out var player) is { } refusal) return RosterResult.Refuse(refusal);
         if (player != null) RemoveFromRun(run, player);
         seat!.State = SeatState.Empty;
-        seat.TokenHash = "";
         return RosterResult.Done();
     }
 
@@ -141,23 +139,6 @@ public static class RosterEdit
         seat.Character = player.CharacterId?.ToString() ?? "";
         return RosterResult.Done(backfilled: backfilled);
     }
-
-    /// <summary>
-    /// Makes a seat open (D1): its token is cleared, and the next player to join with that seat ID gets a
-    /// new one. Only changes party.json, so it works with or without a run in progress.
-    /// </summary>
-    public static RosterResult ResetToken(PartyFile party, string seatId)
-    {
-        var seat = Find(party, seatId);
-        if (seat == null) return RosterResult.Refuse($"There is no seat \"{SeatRules.Normalize(seatId)}\".");
-        if (seat.PlayerId == SeatRules.HostPlayerId) return RosterResult.Refuse("The host seat has no token.");
-        if (seat.State == SeatState.Empty) return RosterResult.Refuse($"Seat \"{seat.SeatId}\" was removed.");
-        seat.TokenHash = "";
-        return RosterResult.Done();
-    }
-
-    /// <summary>A seat with no token yet: the next join with its seat ID claims it.</summary>
-    public static bool IsOpen(Seat seat) => seat.PlayerId != SeatRules.HostPlayerId && seat.TokenHash.Length == 0;
 
     /// <summary>Null when every player in the save belongs to an active seat and the host is in the run.</summary>
     public static string? Consistency(SerializableRun run, PartyFile party)

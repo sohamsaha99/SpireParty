@@ -18,6 +18,9 @@ public static class SeatNames
     public static void Set(IReadOnlyDictionary<ulong, string> names) => _names = new Dictionary<ulong, string>(names);
     public static void Clear() => _names = new Dictionary<ulong, string>();
 
+    /// <summary>A copy of the current names (player ID → name).</summary>
+    public static Dictionary<ulong, string> All() => new(_names);
+
     public static bool TryGet(ulong playerId, out string name)
     {
         if (_names.TryGetValue(playerId, out var n) && n.Length > 0)

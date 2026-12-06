@@ -60,7 +60,7 @@ public sealed class ClientSession
     }
 
     /// <summary>Returns an error to show in the Join form, or null once the join is under way.</summary>
-    public static async Task<string?> StartAsync(string address, string seatId, string token, NSubmenuStack stack, string name = "")
+    public static async Task<string?> StartAsync(string address, string seatId, NSubmenuStack stack, string name = "")
     {
         if (Current != null || SpirePartySession.IsActive) return "A SpireParty session is already running.";
 
@@ -71,7 +71,7 @@ public sealed class ClientSession
 
         var release = ReleaseInfoManager.Instance.ReleaseInfo;
         var hello = new Hello(ModEntry.Version, release?.Version ?? "unknown", release?.Commit ?? "unknown",
-            SeatRules.Normalize(seatId), SeatTokens.Normalize(token), SeatNames.Clean(name));
+            SeatRules.Normalize(seatId), SeatNames.Clean(name));
 
         var result = await ControlClient.ConnectAsync(host, port, hello);
         if (result.Client == null)
@@ -150,7 +150,6 @@ public sealed class ClientSession
             // Only now is the game connected; from here on, a disconnect ends the session.
             _netService = joinFlow.NetService;
             MainThread.EveryFrame += CheckStillRunning;
-            if (welcome.NewToken != null && !Dev.DevSwitches.SaveTestToken(welcome.SeatId, welcome.NewToken)) ShowNewToken(welcome);
         }
         catch (OperationCanceledException)
         {
@@ -172,16 +171,6 @@ public sealed class ClientSession
         var screen = stack.GetSubmenuType<T>();
         init(screen);
         stack.Push(screen);
-    }
-
-    static void ShowNewToken(Welcome welcome)
-    {
-        var form = new Form("Your seat token");
-        form.AddText($"You joined \"{welcome.PartyName}\" as seat \"{welcome.SeatId}\". " +
-                     "To join this party again you need this token. Write it down; it is shown only once.");
-        form.AddCopyableText(welcome.NewToken!);
-        form.AddButtons(("Got it", form.Close));
-        form.Show();
     }
 
     void CheckStillRunning()

@@ -38,14 +38,13 @@ All switches live in the shipped DLL, in every build, so a release can be tested
 | --- | --- |
 | `--spireparty-host=<party>` | Open (or create) the party and host it, skipping the menus. |
 | `--spireparty-mode=<mode>` | With `-host`: the mode of a party it creates: `standard`, `daily`, `custom`, `blitz`, `dread`. |
-| `--spireparty-join=<address>,<seat>[,<token>[,<name>]]` | Join a party, skipping the Join form. |
-| `--spireparty-roster=<party>,<op>,<seat>[,<character>][;…]` | Roster edits through the roster editor, backed up and refused with a reason exactly as in the menus, then go on with `-host` if also given. Ops: `bench`, `restore`, `add` (needs a character), `reset` (token), `remove`, `backup` (restore a backup by name, or `latest`). A refused edit stops the launch, so a scenario sees it at once. Replaces M2's `--spireparty-addseat`. |
+| `--spireparty-join=<address>,<seat>[,<name>]` | Join a party, skipping the Join form. |
+| `--spireparty-roster=<party>,<op>,<seat>[,<character>][;…]` | Roster edits through the roster editor, backed up and refused with a reason exactly as in the menus, then go on with `-host` if also given. Ops: `bench`, `restore`, `add` (needs a character), `remove`, `backup` (restore a backup by name, or `latest`). A refused edit stops the launch, so a scenario sees it at once. Replaces M2's `--spireparty-addseat`. |
 | `--spireparty-saveafter=N` | Autopilot host: Save and Quit (as the pause menu does) once it has played N rooms in this process. |
 | `--spireparty-light` | Small window (960x540), 15 fps cap, all audio muted. Set at runtime; no settings file is written. |
 | `--spireparty-autopilot` | This game plays its own seat (see below). Acts only inside a SpireParty session. |
 | `--spireparty-expect=N` | Autopilot host: ready in the lobby only once N players are in it (default 2). |
 | `--spireparty-idle` | With the autopilot: in combat do nothing, so the turn timer and AFK must act. |
-| `--spireparty-tokenfile=<path>` | A test seat stores its new token in this file (no popup) and joins with it next time. |
 | `--spireparty-test-enemyhp=x` | Enemy HP factor (0 < x ≤ 3) for short fights. **Every process of the party needs the same value** (`party-test.ps1 -EnemyHp` passes it to all), or HP diverges. Overrides the party's enemy health setting. |
 | `--spireparty-modifiers=a,b` | Autopilot host of a Custom party: tick these modifiers (type names: `DeadlyEvents`, `Flight`, `Vintage`, `Draft`, …) in the lobby. |
 | `--spireparty-shots=<dir>` | Save a PNG of the game's viewport whenever a screen of interest opens (lobby, combat, rest site, treasure, shop, map, game over). |
@@ -57,7 +56,7 @@ The game's own `--force-steam off` and `--clientId=<n>` let several games run on
 
 ## tools/party-test.ps1
 
-Starts a host and N clients on this PC over 127.0.0.1, all without Steam. Processes are started through WMI, so they survive the Claude desktop app restarting. Windows are titled HOST, CLIENT C1, … Logs, tokens and screenshots go to `spikes/logs/<run>/` (gitignored).
+Starts a host and N clients on this PC over 127.0.0.1, all without Steam. Processes are started through WMI, so they survive the Claude desktop app restarting. Windows are titled HOST, CLIENT C1, … Logs and screenshots go to `spikes/logs/<run>/` (gitignored).
 
 | Parameter | |
 | --- | --- |
@@ -70,7 +69,7 @@ Starts a host and N clients on this PC over 127.0.0.1, all without Steam. Proces
 | `-Chat 0,2` | `--spireparty-chattest` on the host (0) and those clients. Run the script with `powershell -Command "& tools/party-test.ps1 … -Chat 0,2"`: through `powershell -File`, `-Chat 0,2` did not reach the host (run chat1). |
 | `-PartyEnemyHealth x` / `-PartyTurnTimer s` | Write the party's own settings to party.json before hosting. |
 | `-Shots` | Screenshots from the host and c1. |
-| `-Continue` | Same party and seats again; clients rejoin with their saved tokens; older logs are kept as `<name>-r2.log`, … |
+| `-Continue` | Same party and seats again; clients rejoin by seat ID; older logs are kept as `<name>-r2.log`, … |
 | `-SaveAfter N` | The autopilot host does Save and Quit after N rooms. |
 | `-Roster "bench,c2;add,c5,silent"` | Roster edits on the host before it hosts (the party name is added in front of each). |
 | `-Skip 2,3` | Do not start those clients (benched seats); the host then expects fewer players. |
@@ -91,7 +90,7 @@ Starts a host and N clients on this PC over 127.0.0.1, all without Steam. Proces
 | Scenario | What it checks |
 | --- | --- |
 | `mode.ps1 -Mode <mode> [-Modifiers a,b]` | One mode with 5 players: new run, Save and Quit; bench c2 and add c5, Continue; restore c2, Continue. |
-| `roster.ps1` | The M2 roster flows: bench (benched seat refused), token reset (seat reclaimed with a new token), restore, add, backup restore (the undone seat refused). |
+| `roster.ps1` | The M2 roster flows: bench (benched seat refused, the others rejoin by seat ID), restore, add, backup restore (the undone seat refused). |
 | `midrun.ps1` | A new seat trying to join while the run is in progress is refused with SpireParty's reason; party.json gains no seat (task 3.13). |
 | `diverge.ps1` | A forced divergence saves a diagnostics bundle on the host and the client, token hashes stripped, and the popup gets the report line (task 3.12). |
 | `act1-8.ps1 [-Shots]` | 8 players through Act 1 into Act 2; a ninth client is refused as "party is full". |
@@ -124,7 +123,7 @@ One line per step (`PASS`, `REVIEW` = look at it, `FAIL`, `SKIP`), a summary, th
 
 ## tools/hash-profile.ps1 (and .sh)
 
-Snapshots the game's profile trees (`<user data>/steam/**`, `<user data>/default/**`) and compares two snapshots. Read-only. Proves a party run wrote nothing to a profile (hard rule 1).
+Snapshots the game's profile trees (`<user data>/steam/**`, `<user data>/default/**`) and compares two snapshots. Read-only. Proves a party run wrote nothing to a profile (hard rule 1). Since 0.2.0 a party run that **ends** adds one `saves/history/<StartTime>.run` per player (hard rule 1's one exception); the compare lists those as `ADDED (run history)` and does not count them as changes. Anything else is a change.
 
 ## The autopilot
 
@@ -133,7 +132,7 @@ Snapshots the game's profile trees (`<user data>/steam/**`, `<user data>/default
 - **Combat:** plays random playable cards with `CardModel.TryManualPlay` (what a mouse play does), waits for each to resolve, ends the turn with the same request as the End Turn button. Card-grid and hand-selection choices are clicked.
 - **Lobbies:** every mode's lobby and load screen: picks a random character if the screen has character buttons, then Embark. The host waits for `--spireparty-expect` players.
 - **Map:** a random enabled node, only after the room is done (voting earlier left events unplayed, findings → M3).
-- **Events:** random safe option, Proceed when offered. **Rest site:** Heal or Smith, never Mend. **Treasure:** open, pick, proceed (our own; AutoSlay's re-opens the chest in co-op).
+- **Events:** random safe option, Proceed when offered. **Rest site:** Heal or Smith, never Mend. **Treasure:** open, pick in every picking round (Blitz has two since v0.114.0), proceed (our own; AutoSlay's re-opens the chest in co-op).
 - **Shop:** `SyncedShopHandler`: buys random affordable items through `MerchantSynchronizer.PurchaseLocalEntry`, like a click.
 - **Screens:** the game's AutoSlay screen handlers (rewards, card reward, upgrade, transform, choose a card/relic/bundle, game over, …), which only click UI.
 
@@ -146,9 +145,9 @@ What it cannot do: target a specific ally on purpose (it picks a random one), ju
 - **"Reward set … is already finished"** (`RewardsSetSynchronizer`): after a buffered reward message is handled, two paths each call `CompleteRewardsSetIfNecessary`; the second hits the guard, which only logs. Harmless, more frequent with more players; scenarios ignore it (the checksums are what count).
 - **"Tried to free object … NCard back to pool … already been freed"** (`NodePool.Free`): logged by some processes while the game returns to the main menu after Save and Quit. The guard only logs; scenarios ignore it. The autopilot's Save and Quit also waits until no combat is in progress and no action is running: quitting mid card play made clients log the game's own `NullReferenceException` from the torn-down play (run mode-blitz, gate rerun).
 - **Console `kill all`** is synced but can leave processes with different checksum counts when it ends a fight.
+- **Black windows, a game stuck "Preloading"** (runs mode-daily and mode-blitz, 2026-12-06): every window black or one client black, that game's log ends at `Preloading 'characters=…'` while its `Preloading 'Common' assets... count=727` never logged "Complete", and it uses no CPU; the others wait for it. Cause: the dev switch hosted or joined before the main menu's first asset preload (about 14 s) had finished, and the game's threaded loader stalled. Since then `--spireparty-host`/`-join` wait for that preload (`dev launch: menu preload done (… assets, … s)` in the log). If it happens again, `party-test.ps1 -Stop` and rerun.
 - **Hidden windows stall the party** (Linux, findings → M2): keep every game window visible.
 - **Two xUnit tests that read game IL** must share the `GameIL` collection (MonoMod fails when two load at once).
 - **Processes started from a Claude session** die when the desktop app restarts: `party-test.ps1` uses WMI for that reason; a Steam-launched host uses `steam://rungameid/2868840`.
-- **Tokens are never logged.** Test seats use `--spireparty-tokenfile`.
 - **List parameters and `powershell -File`:** run chat1 passed `-Chat 0,2` through `powershell -File` and the host did not get its switch (client 2 did). Not investigated; the other list parameters (`-Idle`, `-Skip`, `-Refused`, `-Only`) may be affected too. Use `powershell -Command "& tools/party-test.ps1 …"`.
 - **Chat lines are not logged.** The log says only `chat: line from player <id> (<n> chars)`; count those lines to check delivery.

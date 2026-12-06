@@ -13,7 +13,8 @@ namespace SpireParty.GameAdapters;
 /// instead of player IDs ("7000002") or Steam names. Every name in the game (lobby, nameplates, powers,
 /// rest site, game over) comes from <c>PlatformUtil.GetPlayerNameRaw</c> (v0.113.1). That method is tiny
 /// and may be inlined by the JIT, so the strategies it calls are patched too. Prefixes; IDs not in the
-/// table, and everything outside a session, fall through to the game.
+/// table fall through to the game. Outside a session only the Run History screen showing a party run
+/// uses seat names (<see cref="RunHistoryAdapter"/>); everything else falls through to the game.
 /// </summary>
 public sealed class NamesAdapter : GameAdapter
 {
@@ -45,7 +46,9 @@ public sealed class NamesAdapter : GameAdapter
     static bool TryName(ulong playerId, out string name)
     {
         name = "";
-        return SpirePartySession.IsActive && SeatNames.TryGet(playerId, out name);
+        if (SpirePartySession.IsActive) return SeatNames.TryGet(playerId, out name);
+        // Outside a session: the seat names of a party run shown in Run History (RunHistoryAdapter).
+        return RunHistoryAdapter.ShownNames is { } shown && shown.TryGetValue(playerId, out name!) && name.Length > 0;
     }
 
     static bool RawPrefix(ulong playerId, ref string __result)

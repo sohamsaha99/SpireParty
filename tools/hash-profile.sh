@@ -28,7 +28,14 @@ case "$mode" in
     after="${3:?usage: compare <before> <after>}"
     changes=$(diff <(sort -t$'\t' -k3 "$before" | awk -F'\t' '{print $3"\t"$1}') \
                    <(sort -t$'\t' -k3 "$after"  | awk -F'\t' '{print $3"\t"$1}') || true)
-    if [[ -z "$changes" ]]; then echo "No changes in the profile folders."; else echo "$changes"; fi
+    # Hard rule 1's one exception (0.2.0): a finished party run adds one new saves/history/<StartTime>.run.
+    run_history=$'^> .*/saves/history/[0-9]+\\.run\t'
+    history=$(grep -E "$run_history" <<< "$changes" || true)
+    others=$(grep -E '^[<>]' <<< "$changes" | grep -vE "$run_history" || true)
+    if [[ -n "$history" ]]; then
+      cut -c3- <<< "$history" | cut -f1 | sed 's/^/ADDED (run history)  /'
+    fi
+    if [[ -z "$others" ]]; then echo "No changes in the profile folders."; else echo "$changes"; fi
     ;;
   *)
     echo "usage: $0 snapshot <file> [user-data-dir] | compare <before> <after>" >&2

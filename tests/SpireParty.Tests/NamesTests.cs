@@ -64,16 +64,16 @@ public class NamesTests
     [Fact]
     public void Hello_CarriesTheName()
     {
-        var back = Assert.IsType<Hello>(RoundTrip(new Hello("0.1", "v", "c", "ravi", "", "Ravi")));
+        var back = Assert.IsType<Hello>(RoundTrip(new Hello("0.1", "v", "c", "ravi", "Ravi")));
         Assert.Equal("Ravi", back.Name);
     }
 
     [Fact]
     public void Welcome_CarriesAllNames_OrNone()
     {
-        var back = Assert.IsType<Welcome>(RoundTrip(new Welcome(7_000_002, "ravi", "gate", null, "everything", 2, Names)));
+        var back = Assert.IsType<Welcome>(RoundTrip(new Welcome(7_000_002, "ravi", "gate", "everything", 2, Names)));
         Assert.Equal(Names, back.Names);
-        Assert.Null(Assert.IsType<Welcome>(RoundTrip(new Welcome(7_000_002, "ravi", "gate", null, "everything", 2))).Names);
+        Assert.Null(Assert.IsType<Welcome>(RoundTrip(new Welcome(7_000_002, "ravi", "gate", "everything", 2))).Names);
     }
 
     [Fact]
@@ -117,12 +117,12 @@ public class UnlockWireTests
     [Fact]
     public void Welcome_CarriesHostUnlocksAndLimits()
     {
-        var w = new Welcome(7_000_002, "ravi", "gate", null, "mirrorHost", 2, null, HostUnlocks, 6, 3);
+        var w = new Welcome(7_000_002, "ravi", "gate", "mirrorHost", 2, null, HostUnlocks, 6, 3);
         var back = Assert.IsType<Welcome>(RoundTrip(w));
         Assert.Equal(HostUnlocks, back.HostUnlocks);
         Assert.Equal(6, back.HostMaxStandardAscension);
         Assert.Equal(3, back.HostMaxBlitzAscension);
-        Assert.Null(Assert.IsType<Welcome>(RoundTrip(new Welcome(1, "a", "b", null, "everything", 2))).HostUnlocks);
+        Assert.Null(Assert.IsType<Welcome>(RoundTrip(new Welcome(1, "a", "b", "everything", 2))).HostUnlocks);
     }
 
     [Fact]

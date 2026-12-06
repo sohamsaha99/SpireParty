@@ -29,7 +29,7 @@ public class EnemyHealthTests
     [Fact]
     public void Welcome_CarriesTheMultiplier_AndMissingMeansOne()
     {
-        var w = new Welcome(7000002, "ravi", "gate", null, "everything", 2, EnemyHealthMultiplier: 0.75m);
+        var w = new Welcome(7000002, "ravi", "gate", "everything", 2, EnemyHealthMultiplier: 0.75m);
         var back = Assert.IsType<Welcome>(RoundTrip(w));
         Assert.Equal(0.75m, back.EnemyHealthMultiplier);
 

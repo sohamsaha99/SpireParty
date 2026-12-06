@@ -1,19 +1,19 @@
 # Starts a SpireParty test party on this PC: one host and N clients over 127.0.0.1, all without Steam.
 # Processes are started through WMI so they survive the Claude desktop app restarting.
-# Logs, tokens and screenshots go to spikes/logs/<run>/ (gitignored).
+# Logs and screenshots go to spikes/logs/<run>/ (gitignored).
 #
 #   tools/party-test.ps1 -Run smoke5 -Clients 4 -Autopilot      host + 4 clients, all play themselves
 #   -Shots saves screenshots from the host and client 1 (spikes/logs/<run>/shots-<name>/)
 #   -Chat 0,2                        host (0) and client 2 test the party chat (--spireparty-chattest)
 #   -PartyEnemyHealth x / -PartyTurnTimer s write the party's own settings; -Idle 2,3 makes clients 2 and 3 idle in combat
 #   tools/party-test.ps1 -Run smoke5 -Clients 4 -Manual 1       client 1 is played by a person (no autopilot)
-#   tools/party-test.ps1 -Run smoke5 -Continue                   same party and seats again (rejoin with saved tokens)
+#   tools/party-test.ps1 -Run smoke5 -Continue                   same party and seats again (clients rejoin by seat ID)
 #   tools/party-test.ps1 -Run fast -Clients 4 -Autopilot -EnemyHp 0.1   enemies at 10% HP on every process (short fights)
 #   tools/party-test.ps1 -Run long -Clients 3 -Autopilot -KillTurn 4   host ends fights from turn 4 (console "kill all", synced)
 #   tools/party-test.ps1 -Run b5 -Clients 4 -Autopilot -Mode blitz   a new party in another mode (standard, daily, custom, blitz, dread)
 #   -Modifiers DeadlyEvents,Vintage   with -Mode custom: the autopilot host ticks these modifiers in the lobby
 #   -SaveAfter 3                     the autopilot host does Save and Quit after 3 rooms (then -Stop and -Continue)
-#   -Roster "bench,c2;add,c5,silent" roster edits on the host before it hosts (ops: bench, restore, add, reset, remove, backup)
+#   -Roster "bench,c2;add,c5,silent" roster edits on the host before it hosts (ops: bench, restore, add, remove, backup)
 #   -Skip 2                          do not start client 2 (e.g. benched)
 #   -Refused 6                       start client 6 but do not wait for it (it should be refused)
 #   -ClientsOnly -Only 6 -Continue   start only client 6 into the running party (no host; logs get a new suffix)
@@ -196,15 +196,12 @@ for ($n = 1; $n -le $Clients; $n++) {
     $seat = "c$n"
     if ($Skip -contains $n) { Write-Host "$seat skipped"; continue }
     if ($Only.Count -gt 0 -and -not ($Only -contains $n)) { continue }
-    $tokenFile = Join-Path $runDir "token-$seat.txt"
-    if (-not $Continue -and (Test-Path $tokenFile)) { Remove-Item $tokenFile }
     $auto = $Autopilot -and -not ($Manual -contains $n)
-    $extra = @("--clientId=$(1000 + $n)", "--spireparty-join=127.0.0.1,$seat,,C$n")
+    $extra = @("--clientId=$(1000 + $n)", "--spireparty-join=127.0.0.1,$seat,C$n")
     if ($Idle -contains $n) { $extra += "--spireparty-idle" }
     if ($Chat -contains $n) { $extra += "--spireparty-chattest" }
     if ($DivergeClient -eq $n -and $DivergeAt -gt 0) { $extra += "--spireparty-test-diverge=$DivergeAt" }
-    $clientPid = Start-Game $seat ($extra + @(
-        "--spireparty-tokenfile=`"$tokenFile`"")) $auto
+    $clientPid = Start-Game $seat $extra $auto
     $pids[$seat] = $clientPid
     Start-Sleep -Seconds 2
 }
