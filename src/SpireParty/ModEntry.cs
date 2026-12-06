@@ -95,7 +95,7 @@ public static class ModEntry
         {
             var r = Core.Tidy.Run(PlatformInfo.SpirePartyDataDir, DateTime.Now);
             foreach (var folder in r.PutAway)
-                Log.Info($"{LogTag} finished party \"{folder}\" moved to deleted/ (its run is in Run History)");
+                Log.Info($"{LogTag} finished party \"{folder}\" moved to deleted/");
             if (r.RecordsRemoved > 0) Log.Info($"{LogTag} removed {r.RecordsRemoved} old run history records");
             foreach (var w in r.Warnings) Log.Warn($"{LogTag} {w}");
         }
