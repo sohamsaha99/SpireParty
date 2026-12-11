@@ -50,7 +50,8 @@ public sealed class ProfileGuardAdapter : GameAdapter
         // Game-over badges go into the profile's character stats. That entry is only created by the
         // run-data update skipped above, so in a party run this threw KeyNotFoundException and cut the
         // game-over animation short (M2 gate, 2026-11-18). The badges still show; they are just not saved.
-        (typeof(NGameOverScreen), "SaveBadgesToProgress", new[] { typeof(List<Badge>) }, nameof(SkipPrefix)),
+        // Game v0.115.0 added the SerializableRun parameter (was (List<Badge>) up to v0.114.0).
+        (typeof(NGameOverScreen), "SaveBadgesToProgress", new[] { typeof(SerializableRun), typeof(List<Badge>) }, nameof(SkipPrefix)),
     };
 
     public override string? SelfCheck()

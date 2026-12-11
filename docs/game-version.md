@@ -18,6 +18,8 @@ The game build SpireParty is developed and tested against. Re-check `release_inf
 | Save versions (log) | PrefsSave v2; ProfileSave v2; SerializableProgress v25; RunHistory v12; SerializableRun v22; SettingsSave v8 |
 | ModelIdSerializationCache hash (vanilla, log) | 3397020519 |
 
+**v0.115.0 (5b7e59a8, 2026-12-10) is installed but not yet fully checked** (2026-12-11): SpireParty needed two fixes for it (see findings.md, "Game v0.115.0 changes"); run `tools/check-update.ps1` and update this table.
+
 Previous build: v0.113.1 (d09d48e5), Steam 26660232, checked 2026-11-16 to 2026-11-19.
 
 ## Machines

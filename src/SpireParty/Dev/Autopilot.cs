@@ -62,7 +62,7 @@ public static class Autopilot
         new DeckTransformScreenHandler(), new DeckCardSelectScreenHandler(),
         new SimpleCardSelectScreenHandler(), new ChooseACardScreenHandler(), new ChooseABundleScreenHandler(),
         new ChooseARelicScreenHandler(), new GameOverScreenHandler(), new CrystalSphereScreenHandler(),
-        new ByrdEvolutionScreenHandler(),
+        // ByrdEvolutionScreenHandler was removed in game v0.115.0 (Byrdpip evolves at the rest site now).
     }.ToDictionary(h => h.ScreenType);
 
     static readonly Dictionary<RoomType, IRoomHandler> RoomHandlers = new()
