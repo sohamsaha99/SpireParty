@@ -50,8 +50,8 @@ A co-op mod for **Slay the Spire 2** that lets up to **8 friends** play one run 
 
 | | |
 | --- | --- |
-| SpireParty | v0.2.1 |
-| Game | Slay the Spire 2 v0.114.0, Steam `public-beta` branch (Steam build 26909018) |
+| SpireParty | v0.2.2 |
+| Game | Slay the Spire 2 v0.115.0 (v0.2.2 is updated for it; parties were last play-tested on v0.114.0 with v0.2.1) |
 | Windows | Tested: Windows 11 |
 | Linux | Tested: Fedora 44, native Linux build of the game |
 | macOS | **Not tested.** The mod is plain .NET code and should load, but nobody has tried it yet. Reports welcome. |
@@ -127,7 +127,7 @@ From Terminal, with the zip in Downloads (change the version number to match you
 ```sh
 GAME="$HOME/Library/Application Support/Steam/steamapps/common/Slay the Spire 2"
 mkdir -p "$GAME/SlayTheSpire2.app/Contents/MacOS/mods"
-unzip -o ~/Downloads/SpireParty-0.2.1.zip -d "$GAME/SlayTheSpire2.app/Contents/MacOS/mods"
+unzip -o ~/Downloads/SpireParty-0.2.2.zip -d "$GAME/SlayTheSpire2.app/Contents/MacOS/mods"
 ```
 
 If the app bundle has a different name on your machine, use the `.app` you see in the install folder. The game looks for `mods` in the folder that holds its executable.
@@ -151,7 +151,7 @@ From a terminal, with the zip in Downloads (change the path and version to match
 ```sh
 GAME="$HOME/.local/share/Steam/steamapps/common/Slay the Spire 2"
 mkdir -p "$GAME/mods"
-unzip -o ~/Downloads/SpireParty-0.2.1.zip -d "$GAME/mods"
+unzip -o ~/Downloads/SpireParty-0.2.2.zip -d "$GAME/mods"
 ```
 
 If you play the Windows build through Proton instead, the steps are the same: put `mods/SpireParty/` in the install folder that **Browse local files** opens.
